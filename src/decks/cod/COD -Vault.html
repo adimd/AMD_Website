@@ -165,7 +165,7 @@ function body(c,ci,st){
 
 function clue(){
   const ci=S.i, c=CLUES[ci], R=ROOMS[c.r];
-  const st=S.res[ci]||(S.res[ci]={w:0,h:false,done:false,ok:false,ht:''});
+  const st=S.res[ci]||(S.res[ci]={w:0,h:false,done:false,ok:false,ht:'',a:0});
   const firstOfRoom=CLUES.findIndex(x=>x.r===c.r);
   const left=2-st.w;
   const tries=`<span class="tries">${[0,1].map(k=>`<i class="${k<st.w?'used':''}"></i>`).join('')} ${left} ${left===1?'try':'tries'} left</span>`;
@@ -204,7 +204,7 @@ function clue(){
     else if(c.t==='order'){if(sel.length!==c.o.length){msg='Tap all six levels first.';return clue()}key=sel.join('>')}
     else{if(!sel.length)return;key=[...sel].sort((a,b)=>a-b).join(',')}
     busy=true;msg='';clue();
-    try{const r=await call('check',S.id,ci,key);busy=false;
+    try{const r=await call('check',S.id,ci,key,st.a||0);busy=false;
       if(r.error)return gone();
       if(r.timeout)return finish();
       st.w=r.w;st.ok=r.ok;st.done=r.done;
@@ -247,17 +247,22 @@ function render(){
 }
 async function resume(){
   if(!S||!S.id||S.summary)return render();
+  if(S.hidAt){const ms=Date.now()-S.hidAt;S.awayMs+=ms;S.hidAt=0;call('away',S.id,Math.min(S.i,CLUES.length-1),Math.round(ms/1000),(S.res[S.i]&&S.res[S.i].a)||1).catch(()=>{})}
   app.innerHTML='<section class="card" style="max-width:860px;margin:0 auto"><h2>Reconnecting to the vault…</h2></section>';
   try{const r=await call('getState',S.id);
     if(r.error){S=null;try{localStorage.removeItem(KEY)}catch(e){};return render()}
     LIMIT_MIN=r.limitMin||LIMIT_MIN;S.start=r.start;
     if(r.summary){S.summary=r.summary;save();return render()}
-    S.res=CLUES.map((c,i)=>{const L=r.locks[i];return L?{w:L.w,ok:L.ok,h:L.h,done:L.ok||L.w>=2,ht:r.hints[i]||''}:null});
+    S.res=CLUES.map((c,i)=>{const L=r.locks[i],o=S.res&&S.res[i];return L?{w:L.w,ok:L.ok,h:L.h,done:L.ok||L.w>=2,ht:r.hints[i]||'',a:Math.max(L.a||0,o?o.a||0:0)}:o||null});
     save();render();
   }catch(x){render()}
 }
 document.addEventListener('visibilitychange',()=>{if(!S||S.summary)return;
-  if(document.hidden){S.away++;S.hidAt=Date.now()}else if(S.hidAt){S.awayMs+=Date.now()-S.hidAt;S.hidAt=0}save()});
+  const ci=Math.min(S.i,CLUES.length-1);
+  if(document.hidden){S.away++;S.hidAt=Date.now();if(S.res[ci])S.res[ci].a=(S.res[ci].a||0)+1}
+  else if(S.hidAt){const ms=Date.now()-S.hidAt;S.awayMs+=ms;S.hidAt=0;
+    call('away',S.id,ci,Math.round(ms/1000),S.res[ci]?S.res[ci].a:1).catch(()=>{})}
+  save()});
 setInterval(()=>{if(!S||!S.start||S.summary)return;if(elapsed()>=LIMIT_MIN*60000){if(!busy){busy=true;finish().then(()=>busy=false)}}else stats()},1000);
 resume();
 }
