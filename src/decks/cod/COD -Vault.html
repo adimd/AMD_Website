@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Memory Heist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tense, playful heist briefing for two-person crews; plain words, short lines.
+   IDEA: the crew's break-in plan, a cross-section of the building pinned beside each lock.
+   PICTURE: the building drawn floor by floor; the current floor glows with laser lines, cleared floors are ticked.
+   COLOUR and TYPE: concrete grey and graphite, laser red accent; stencil display titles, Barlow body, mono for code.
+   LAYOUT: lock card on the left, building plan and clock on the right; stacks to plan-strip, card under 760px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e7e4de,#141618);--panel:light-dark(#fbfaf7,#1e2124);--ink:light-dark(#1b1c1e,#ecebe6);
+ --soft:light-dark(#5b5f66,#a3a7ad);--line:light-dark(#c9c5bd,#34393e);--steel:light-dark(#3d4954,#9fb0bf);
+ --laser:light-dark(#d62f27,#ff5a4e);--ok:light-dark(#1f7a4a,#5fcf8f);--wall:light-dark(#d4d0c8,#2a2e32)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.stencil{font-family:"Big Shoulders Stencil Display",Impact,sans-serif;font-weight:800;line-height:1.05;letter-spacing:.01em;margin:0}
+h1{font-size:clamp(44px,7vw,72px)}h2{font-size:clamp(30px,4vw,40px);text-wrap:balance}
+.top{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:12px max(4vw,16px);border-bottom:2px solid var(--ink)}
+.top .stencil{font-size:24px}.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;color:var(--soft)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.late b.t{color:var(--laser)}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 60px}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.card{background:var(--panel);border:2px solid var(--ink);padding:clamp(18px,3vw,32px);box-shadow:8px 8px 0 var(--wall)}
+.room{color:var(--laser);font-weight:600;font-size:15px;margin-bottom:6px}
+.story{color:var(--soft);margin:10px 0 16px}
+.q{font-size:19px;font-weight:500;margin:18px 0 14px}
+pre{background:light-dark(#20242a,#0d0f11);color:#e9e6df;padding:14px 16px;font:14px/1.5 "JetBrains Mono",monospace;overflow-x:auto;margin:12px 0;border-left:4px solid var(--laser)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--soft)}
+.scroll{overflow-x:auto}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:48px;padding:11px 14px;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:2px solid var(--line);cursor:pointer}
+.opt:hover{border-color:var(--steel)}.opt.on{border-color:var(--laser);background:light-dark(#fdecea,#3a1f1d)}
+.opt .box{flex:none;width:22px;height:22px;border:2px solid var(--steel);margin-top:1px;display:grid;place-items:center;font-size:13px;font-weight:700}
+.opt.on .box{background:var(--laser);border-color:var(--laser);color:#fff}
+.opt.radio .box{border-radius:50%}
+.opt:disabled{cursor:default;opacity:.75}
+.seq{display:flex;flex-wrap:wrap;gap:8px;min-height:48px;padding:8px;border:2px dashed var(--line);margin-bottom:12px;align-items:center}
+.chip{padding:8px 12px;border:2px solid var(--ink);background:var(--panel);font:inherit;font-size:15px;color:var(--ink)}
+.seq .chip{border-color:var(--laser)}.seq:empty::before{content:"Your order appears here";color:var(--soft);font-size:15px;padding-left:4px}
+input[type=text]{width:100%;font:inherit;font-size:17px;padding:11px 14px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--laser);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.btn{min-height:48px;padding:10px 22px;font:600 16px Barlow,sans-serif;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}.btn:disabled{opacity:.4;cursor:default}
+.tries{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px;margin-left:auto}
+.tries i{width:12px;height:12px;border-radius:50%;background:var(--laser)}.tries i.used{background:var(--line)}
+.fb{margin-top:16px;font-weight:600;min-height:1.5em}.fb.good{color:var(--ok)}.fb.bad{color:var(--laser)}
+.hint{margin-top:14px;padding:10px 14px;border-left:4px solid var(--steel);background:light-dark(#eef0f2,#24292e);font-size:16px}
+.side{position:sticky;top:16px}.plan{width:100%;height:auto;display:block}
+.plan .fl{fill:var(--panel);stroke:var(--ink);stroke-width:2}.plan .cur{fill:light-dark(#fdecea,#3a1f1d);stroke:var(--laser)}
+.plan text{font:600 13px Barlow,sans-serif;fill:var(--ink)}.plan .sub{font-weight:400;fill:var(--soft);font-size:12px}
+.plan .lz{stroke:var(--laser);stroke-width:1.5;opacity:.45;stroke-dasharray:6 5;animation:sweep 1.4s linear infinite}
+@keyframes sweep{to{stroke-dashoffset:-22}}@media(prefers-reduced-motion:reduce){.plan .lz{animation:none}}
+.legend{font-size:14px;color:var(--soft);margin-top:10px}
+.intro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.intro p{max-width:62ch}.rules{padding-left:20px;margin:14px 0}.rules li{margin:4px 0}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 6px}
+.result{font-size:clamp(64px,12vw,120px);color:var(--laser)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0}
+.grid3 div{border:2px solid var(--line);padding:10px 12px}.grid3 small{display:block;color:var(--soft);font-size:14px}.grid3 b{font-size:22px;font-variant-numeric:tabular-nums}
+.bars div{display:grid;grid-template-columns:150px minmax(0,1fr) 56px;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.bars span.b{height:12px;background:var(--line)}.bars span.b i{display:block;height:100%;background:var(--laser)}
+.bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.code{font:600 28px "JetBrains Mono",monospace;letter-spacing:.12em;border:2px dashed var(--laser);padding:8px 16px;display:inline-block}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.plan{max-height:220px}.intro{grid-template-columns:minmax(0,1fr)}.bars div{grid-template-columns:110px minmax(0,1fr) 48px}}
+@media(max-width:600px){table{font-size:13px}.top .stencil{font-size:20px}}
+</style>
+</head>
+<body>
+<header class="top"><span class="stencil">The Memory Heist</span><div class="stats" id="stats"></div></header>
+<main id="app"></main>
+<script>
+{
+// Paste your Apps Script web app URL (ends in /exec) between the quotes:
+const API_URL='https://script.google.com/macros/s/AKfycby-55CDoaUFF6PTdHxvp1cPnCQLjfjc3Ady3gUKH-MbjoF78Z-C05UuZGL9rtruG_gl/exec';
+const ROOMS=[{"name":"The Blackout","floor":"Ground floor · Power room","story":"At exactly midnight your crew kills the building's power for ten seconds so the cameras reboot. Anything that forgets when the power goes will be wiped, including some things you need."},{"name":"The Blueprint","floor":"First floor · Planning office","story":"The vault door's software is pinned to the office wall. Before you can trick it, you need to know where every variable in it lives in memory.","code":"int vault_count = 3;              // A\nstatic int alarms_tripped;        // B\n\nvoid crack(int pin) {             // C: pin\n    int tries = 0;                // D\n    static int total_tries = 0;   // E\n    char *loot = malloc(64);      // F\n    tries++;\n    total_tries++;\n    /* ... */\n}"},{"name":"The Chip Lab","floor":"Second floor · Chip lab","story":"To get past the vault controller you have to swap in your own memory chips. Your fence has three on the table.","table":[["Chip","Size","Access time","Cost per byte","Without power"],["A","64 KB","about 1 ns","very high","forgets"],["B","16 GB","about 60 ns","low","forgets"],["C","1 TB","about 0.1 ms","lowest","keeps its data"]]},{"name":"The Disk Vault","floor":"Basement · Disk vault","story":"The Golden Byte is on a drive behind the glass. There are two drives in there: a spinning hard disk and a solid-state drive."},{"name":"The Getaway","floor":"Roof · Helipad","story":"The byte is out of the vault. Now it has to climb the memory hierarchy to the roof, where the CPU and the helicopter are waiting."}], CLUES=[{"r":0,"t":"mcq","q":"First, the rule of the blackout. Memory is called volatile when it…","o":["loses what it stores when the power is removed","keeps data only while a disk is spinning","is too slow to be used by the CPU","can be written only once, at the factory"]},{"r":0,"t":"multi","q":"Tick everything in the building that still holds its data after the ten-second blackout.","o":["DRAM main memory","SSD in the guard's PC","ROM chip holding the firmware","CPU registers","USB pen drive","Hard disk in the vault","CPU cache (SRAM)"]},{"r":0,"t":"mcq","q":"The guard was typing a report and hadn't pressed Save when the lights went out. After the reboot the report is gone, but the text editor still opens fine. Why?","o":["The cache deleted the file to make room for the editor","The unsaved report was only in RAM, which is volatile; the editor is installed on the disk, which is non-volatile","The editor is kept in RAM, and RAM is non-volatile","The report was on the SSD, and SSDs lose their data without power"]},{"r":0,"t":"text","q":"The door controller is an ESP32 board. It must remember the guards' Wi-Fi password after the blackout, so it keeps it in flash memory. Is flash memory volatile or non-volatile? Type your answer.","ph":"volatile / non-volatile"},{"r":1,"t":"mcq","q":"Where does the local variable tries (line D) live?","o":["On the stack, in crack()'s stack frame","On the hard disk","On the heap","In the global/static data area"]},{"r":1,"t":"mcq","q":"Line F: the 64 bytes from malloc live in one place, and the pointer variable loot, which holds their address, lives in another. Which pair is right? (the 64 bytes / loot)","o":["Heap / heap","Stack / heap","Heap / stack","Stack / stack"]},{"r":1,"t":"multi","q":"Which of A to E live in the global/static data area, not on the stack or the heap? Tick all that apply.","o":["B: alarms_tripped","E: total_tries","C: pin","D: tries","A: vault_count"]},{"r":1,"t":"mcq","q":"The crew calls crack() three times. At the end of the third call, what are tries and total_tries?","o":["tries = 3, total_tries = 3","tries = 1, total_tries = 1","tries = 1, total_tries = 3","tries = 3, total_tries = 1"]},{"r":2,"t":"text","q":"Which chip is SRAM and which is DRAM? Type the SRAM letter first, then the DRAM letter, for example XY.","ph":"two letters"},{"r":2,"t":"mcq","q":"How does each type store one bit? (SRAM / DRAM)","o":["A flip-flop of about six transistors / one transistor and one capacitor","A magnetised spot / charge trapped in a flash cell","One transistor and one capacitor / a flip-flop of about six transistors","A single capacitor / a single capacitor"]},{"r":2,"t":"mcq","q":"Chip B has to be refreshed thousands of times a second, even when nobody is using it. Why?","o":["Refreshing copies the data to the hard disk for safety","It is non-volatile, and refreshing keeps it that way","Its capacitors slowly leak charge, so every bit must be read and rewritten before it fades","It overheats unless its contents are cleared"]},{"r":2,"t":"mcq","q":"A laptop has 16 GB of DRAM but only about 12 MB of SRAM cache. Why not build all 16 GB out of SRAM?","o":["SRAM is non-volatile, so it can't be used as working memory","SRAM can only be placed far away from the CPU","SRAM needs several transistors per bit, so the same capacity costs far more and takes much more chip area and power","SRAM is slower than DRAM, so the laptop would get slower"]},{"r":3,"t":"mcq","q":"How does the hard disk (HDD) store a bit?","o":["As charge in a capacitor that must be refreshed","As a tiny magnetised region on a spinning platter, read by a head on a moving arm","As a pit burned by a laser","As charge trapped in a NAND flash cell"]},{"r":3,"t":"mcq","q":"And how does the SSD store a bit?","o":["In SRAM cells kept alive by a small battery","As a pit burned by a laser","As magnetised regions on a platter that spins faster than an HDD's","As charge trapped in NAND flash cells, with no moving parts"]},{"r":3,"t":"mcq","q":"Reading 1,000 small files scattered across the drive, the SSD finishes long before the HDD. What's the main reason?","o":["The SSD compresses the files","The HDD is volatile and has to reload its data","The SSD has a bigger capacity","The HDD must move its arm and wait for the platter to turn for every file; the SSD reaches any cell electronically"]},{"r":3,"t":"multi","q":"Your crew will sell one of the drives. Tick every statement that is true.","o":["An HDD wears out because its flash cells can be written only a limited number of times","An HDD is usually cheaper per GB, especially at large capacities","An SSD has a much shorter access time for random reads","Both the HDD and the SSD are non-volatile","An SSD has no moving parts, so it copes better with being dropped"]},{"r":4,"t":"order","q":"Put the levels in order, from closest to the CPU (fastest) to furthest away (slowest). Tap them in order.","o":["Main memory (DRAM)","L2/L3 cache","Registers","Hard disk (HDD)","SSD","L1 cache"]},{"r":4,"t":"mcq","q":"The CPU asks for the byte. It isn't in L1 or L2, but it is in main memory. What happens?","o":["The CPU reads the byte directly from the SSD","The program crashes with a segmentation fault","RAM writes the byte back to the hard disk, and the CPU reads it from there","A cache miss: the cache line holding the byte is copied from RAM into the cache, then the byte is loaded into a register"]},{"r":4,"t":"mcq","q":"On a miss, the cache brings in a whole 64-byte line, not just the one byte the CPU asked for. Why?","o":["To keep the cache full at all times","So that the data is also saved to disk","Programs often use nearby data next (spatial locality), so the neighbours will probably be needed soon","Because RAM can't send less than 1 KB at a time"]},{"r":4,"t":"mcq","q":"Last question before the helicopter lifts off. Why does a computer use a memory hierarchy at all, instead of one big memory?","o":["Each program needs its own separate level","The CPU can talk to the hard disk only through the cache","Every volatile level must be backed by exactly one non-volatile level","Fast memory is small and expensive and cheap memory is slow, so keeping the data in use close to the CPU gives nearly the speed of the fastest level at the cost of the cheapest"]}], KEY='cod-q2-memory-heist';
+let LIMIT_MIN=45;
+const app=document.getElementById('app'), statsEl=document.getElementById('stats');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=t=>{t=Math.max(0,Math.floor(t/1000));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const hs=s=>{let x=5381;for(const c of String(s))x=((x*33)^c.charCodeAt(0))>>>0;return x};
+function rng(seed){let x=hs(seed)||1;return()=>{x=(x*1103515245+12345)>>>0;return x/4294967296}}
+function shuffled(n,seed){const r=rng(seed),a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const call=(fn,...a)=>{
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL))return Promise.resolve({error:'This quiz is not connected to its server yet. Tell your instructor.'});
+  return fetch(API_URL,{method:'POST',body:JSON.stringify({fn:fn,args:a})}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()});
+};
+
+let S=null; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let sel=[], busy=false, msg='';
+
+const marks=c=>(!c||!c.ok)?0:Math.max(0,(c.w?0.5:1)-(c.h?0.25:0));
+const total=()=>S.res.reduce((t,c)=>t+marks(c),0);
+const elapsed=()=>Date.now()-S.start;
+const NET='Could not reach the vault server. Check your Wi-Fi and press the button again.';
+
+function plan(cur){
+  const order=[4,2,1,0,3], H=62, top=46; let y=top, out='';
+  out+=`<path d="M30 ${top} L160 8 L290 ${top}" fill="none" stroke="currentColor" stroke-width="2"/>`;
+  out+=`<circle cx="160" cy="30" r="13" fill="none" stroke="var(--steel)" stroke-width="2"/><text x="160" y="35" text-anchor="middle">H</text>`;
+  order.forEach(r=>{
+    if(r===3){y+=14;out+=`<line x1="6" x2="314" y1="${y-7}" y2="${y-7}" stroke="var(--steel)" stroke-width="3"/>`}
+    const idx=CLUES.map((c,i)=>c.r===r?i:-1).filter(i=>i>=0), mine=S&&S.res?idx.map(i=>S.res[i]):[];
+    const done=mine.length&&mine.every(c=>c&&c.done), isCur=r===cur;
+    out+=`<rect class="fl ${isCur?'cur':''}" x="30" y="${y}" width="260" height="${H-6}"/>`;
+    if(isCur)for(let i=0;i<3;i++)out+=`<line class="lz" x1="34" x2="286" y1="${y+14+i*14}" y2="${y+6+i*16}"/>`;
+    out+=`<text x="44" y="${y+24}">Room ${r+1} · ${esc(ROOMS[r].name)}</text><text class="sub" x="44" y="${y+43}">${esc(ROOMS[r].floor)}</text>`;
+    if(done){const g=mine.reduce((t,c)=>t+marks(c),0);out+=`<path d="M252 ${y+22} l8 8 l14 -16" fill="none" stroke="var(--ok)" stroke-width="4"/><text class="sub" x="276" y="${y+46}" text-anchor="end">${g}/${mine.length}</text>`}
+    y+=H;
+  });
+  return `<svg class="plan" viewBox="0 0 320 ${y+6}" role="img" aria-label="Building plan showing your progress" style="color:var(--ink)">${out}</svg>`;
+}
+
+function stats(){
+  if(!S||!S.start){statsEl.innerHTML='<span>COD Quiz 2 · Storage</span>';return}
+  if(S.summary){statsEl.className='stats';statsEl.innerHTML=`<span>Marks <b>${S.summary.total} / ${CLUES.length}</b></span>`;return}
+  const left=LIMIT_MIN*60000-elapsed();
+  statsEl.className='stats'+(left<5*60000?' late':'');
+  statsEl.innerHTML=`<span>Time <b class="t">${mmss(left)} left</b></span><span>Marks <b>${total()} / ${CLUES.length}</b></span><span>Lock <b>${Math.min(S.i+1,CLUES.length)} of ${CLUES.length}</b></span>`;
+}
+
+function intro(err){
+  app.innerHTML=`<section class="intro"><div>
+    <h1>The Memory Heist</h1>
+    <p style="font-size:19px;margin-top:16px">Tonight the Vaultline Data Centre is guarding the Golden Byte, one byte worth more than the building. It sits on a drive in the basement vault. Your crew of two has ${LIMIT_MIN} minutes to cut the power, read the blueprints, swap the chips, crack the disk vault and carry the byte up the memory hierarchy to the CPU on the roof.</p>
+    <ul class="rules"><li>20 locks, 1 mark each, so the heist is out of 20.</li><li>Every lock gives you two tries. Right first time: 1 mark. Right on the second try: ½ mark.</li><li>A hint costs ¼ mark on that lock.</li><li>Two wrong tries jam the lock: no mark, and the heist moves on.</li><li>Use one laptop per crew and stay on this page. Leaving it is recorded.</li></ul>
+    <form id="f"><label for="team">Crew name</label><input type="text" id="team" required maxlength="40" autocomplete="off">
+    <label for="m1">Crew member 1 (full name)</label><input type="text" id="m1" required maxlength="60" autocomplete="off">
+    <label for="m2">Crew member 2 (full name)</label><input type="text" id="m2" required maxlength="60" autocomplete="off">
+    <label for="code">Access code (your instructor will announce it)</label><input type="text" id="code" required maxlength="20" autocomplete="off">
+    <div class="fb bad" id="err">${esc(err||'')}</div>
+    <div class="row"><button class="btn" type="submit" id="startb">Start the heist</button><span class="tries" style="margin-left:0">The clock starts when you press it.</span></div></form>
+  </div><div>${plan(-1)}</div></section>`;
+  document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
+    const v=id=>document.getElementById(id).value.trim(), b=document.getElementById('startb');
+    busy=true;b.disabled=true;b.textContent='Contacting the vault…';
+    try{const r=await call('start',v('code'),v('team'),v('m1'),v('m2'));busy=false;
+      if(r.error){b.disabled=false;b.textContent='Start the heist';document.getElementById('err').textContent=r.error;return}
+      LIMIT_MIN=r.limitMin||LIMIT_MIN;
+      S={id:r.id,team:v('team'),m1:v('m1'),m2:v('m2'),start:r.start,i:0,res:CLUES.map(()=>null),away:0,awayMs:0,hidAt:0,summary:null};
+      save();render();
+    }catch(x){busy=false;b.disabled=false;b.textContent='Start the heist';document.getElementById('err').textContent=NET}});
+}
+
+function body(c,ci,st){
+  const ord=shuffled(c.o?c.o.length:0,S.id+':'+ci), locked=st.done||busy;
+  if(c.t==='mcq'||c.t==='multi'){
+    const radio=c.t==='mcq';
+    return `<div class="opts">${ord.map(i=>`<button class="opt ${radio?'radio':''} ${sel.includes(i)?'on':''}" data-o="${i}" ${locked?'disabled':''}><span class="box">${sel.includes(i)&&!radio?'✓':''}</span><span>${esc(c.o[i])}</span></button>`).join('')}</div>`;
+  }
+  if(c.t==='order'){
+    return `<div class="seq">${sel.map(i=>`<span class="chip">${esc(c.o[i])}</span>`).join('')}</div>
+    <div class="opts" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${ord.filter(i=>!sel.includes(i)).map(i=>`<button class="opt" data-p="${i}" ${locked?'disabled':''}><span>${esc(c.o[i])}</span></button>`).join('')}</div>
+    ${st.done?'':'<div class="row" style="margin-top:10px"><button class="btn ghost" id="clr">Clear order</button></div>'}`;
+  }
+  return `<input type="text" id="ans" placeholder="${esc(c.ph||'')}" autocomplete="off" ${locked?'disabled':''} value="${esc(S.draft||'')}">`;
+}
+
+function clue(){
+  const ci=S.i, c=CLUES[ci], R=ROOMS[c.r];
+  const st=S.res[ci]||(S.res[ci]={w:0,h:false,done:false,ok:false,ht:''});
+  const firstOfRoom=CLUES.findIndex(x=>x.r===c.r);
+  const left=2-st.w;
+  const tries=`<span class="tries">${[0,1].map(k=>`<i class="${k<st.w?'used':''}"></i>`).join('')} ${left} ${left===1?'try':'tries'} left</span>`;
+  let fb='';
+  if(msg)fb=`<div class="fb bad">${esc(msg)}</div>`;
+  else if(st.done)fb=st.ok?`<div class="fb good">Lock open. +${marks(st)} ${marks(st)===1?'mark':'marks'}.</div>`:'<div class="fb bad">Lock jammed. No mark for this one.</div>';
+  else if(st.w)fb='<div class="fb bad">Wrong. One try left on this lock.</div>';
+  app.innerHTML=`<div class="play"><article class="card">
+    <div class="room">Room ${c.r+1} of 5 · ${esc(R.floor)} · Lock ${ci+1} of ${CLUES.length}</div>
+    <h2>${esc(R.name)}</h2>
+    ${ci===firstOfRoom?`<p class="story">${esc(R.story)}</p>`:''}
+    ${R.code?`<pre>${esc(R.code)}</pre>`:''}
+    ${R.table?`<div class="scroll"><table><thead><tr>${R.table[0].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${R.table.slice(1).map(r=>`<tr>${r.map(d=>`<td>${esc(d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+    <p class="q">${esc(c.q)}</p>
+    ${body(c,ci,st)}
+    ${st.h?`<div class="hint"><b>Hint:</b> ${esc(st.ht||'')}</div>`:''}
+    ${fb}
+    <div class="row">${st.done?`<button class="btn" id="next">${ci+1<CLUES.length?'Next lock':'Finish the heist'}</button>`:
+      `<button class="btn" id="go" ${busy?'disabled':''}>${busy?'Checking…':'Try the lock'}</button>${st.h?'':`<button class="btn ghost" id="hint" ${busy?'disabled':''}>Hint (−¼ mark)</button>`}${tries}`}</div>
+  </article><aside class="side">${plan(c.r)}<p class="legend">Crew ${esc(S.team)}: ${esc(S.m1)} and ${esc(S.m2)}</p></aside></div>`;
+  const $=id=>document.getElementById(id);
+  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const i=+b.dataset.o;msg='';
+    if(c.t==='mcq')sel=[i];else sel=sel.includes(i)?sel.filter(x=>x!==i):[...sel,i];clue()});
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{msg='';sel=[...sel,+b.dataset.p];clue()});
+  if($('clr'))$('clr').onclick=()=>{sel=[];clue()};
+  if($('ans')){$('ans').focus();$('ans').addEventListener('input',e=>{S.draft=e.target.value});$('ans').addEventListener('keydown',e=>{if(e.key==='Enter')try_()})}
+  if($('hint'))$('hint').onclick=async()=>{if(busy)return;busy=true;msg='';clue();
+    try{const r=await call('hint',S.id,ci);if(r.error)return gone();st.h=true;st.ht=r.text}catch(x){msg=NET}
+    busy=false;save();clue();stats()};
+  if($('go'))$('go').onclick=try_;
+  if($('next'))$('next').onclick=()=>{sel=[];msg='';S.draft='';S.i++;save();if(S.i>=CLUES.length)return finish();render()};
+  async function try_(){
+    if(busy||st.done)return;
+    let key;
+    if(c.t==='text'){key=($('ans').value||'').trim();if(!key)return}
+    else if(c.t==='order'){if(sel.length!==c.o.length){msg='Tap all six levels first.';return clue()}key=sel.join('>')}
+    else{if(!sel.length)return;key=[...sel].sort((a,b)=>a-b).join(',')}
+    busy=true;msg='';clue();
+    try{const r=await call('check',S.id,ci,key);busy=false;
+      if(r.error)return gone();
+      if(r.timeout)return finish();
+      st.w=r.w;st.ok=r.ok;st.done=r.done;
+      if(!r.ok&&c.t!=='text')sel=[];
+      if(!r.ok)S.draft='';
+    }catch(x){busy=false;msg=NET}
+    save();clue();stats();
+  }
+}
+
+async function finish(){
+  if(S.summary)return render();
+  app.innerHTML='<section class="card" style="max-width:860px;margin:0 auto"><h2>Counting the loot…</h2><p class="story">Sending your result to the vault server.</p></section>';
+  try{const r=await call('finish',S.id,S.away,Math.round(S.awayMs/1000));if(r.error)return gone();S.summary=r;save();render()}
+  catch(x){app.innerHTML=`<section class="card" style="max-width:860px;margin:0 auto"><h2>Result not sent yet</h2><p class="story">${NET}</p><div class="row"><button class="btn" id="rt">Send again</button></div></section>`;document.getElementById('rt').onclick=finish}
+}
+
+function gone(){app.innerHTML='<section class="card" style="max-width:860px;margin:0 auto"><h2>The vault lost track of your crew</h2><p class="story">Please call your instructor. Do not start a new heist.</p></section>'}
+
+function end(){
+  const s=S.summary;
+  const line=`COD Quiz 2 | ${S.team} | ${S.m1}, ${S.m2} | ${s.total}/20 | time ${s.time} | hints ${s.hints} | wrong tries ${s.wrong} | left page ${s.away}`;
+  app.innerHTML=`<section class="card" style="max-width:860px;margin:0 auto">
+    <div class="room">${s.timeout?'Time ran out. The helicopter left with what you had.':'Heist complete. The helicopter is in the air.'}</div>
+    <h2>Crew ${esc(S.team)}</h2><p class="story" style="margin-top:6px">${esc(S.m1)} and ${esc(S.m2)}</p>
+    <div class="stencil result">${s.total} / 20</div>
+    <div class="grid3"><div><small>Time taken</small><b>${esc(s.time)}</b></div><div><small>Hints used</small><b>${s.hints}</b></div><div><small>Wrong tries</small><b>${s.wrong}</b></div><div><small>Locks jammed</small><b>${s.jam}</b></div><div><small>Times left the page</small><b>${s.away}</b></div></div>
+    <div class="bars">${s.rooms.map(R=>`<div><span>${esc(R.name)}</span><span class="b"><i style="width:${R.got/R.of*100}%"></i></span><em>${R.got}/${R.of}</em></div>`).join('')}</div>
+    <p style="margin-top:22px">Your result has been sent to your instructor. You can close this page.</p>
+    <div class="row"><button class="btn ghost" id="cp">Copy result</button><span id="cpd" class="tries" style="margin-left:0"></span></div></section>`;
+  document.getElementById('cp').onclick=()=>{navigator.clipboard.writeText(line).then(()=>{document.getElementById('cpd').textContent='Copied.'},()=>{document.getElementById('cpd').textContent=line})};
+}
+
+function render(){
+  stats();
+  if(!S)return intro();
+  if(S.summary)return end();
+  if(S.i>=CLUES.length)return finish();
+  clue();
+}
+async function resume(){
+  if(!S||!S.id||S.summary)return render();
+  app.innerHTML='<section class="card" style="max-width:860px;margin:0 auto"><h2>Reconnecting to the vault…</h2></section>';
+  try{const r=await call('getState',S.id);
+    if(r.error){S=null;try{localStorage.removeItem(KEY)}catch(e){};return render()}
+    LIMIT_MIN=r.limitMin||LIMIT_MIN;S.start=r.start;
+    if(r.summary){S.summary=r.summary;save();return render()}
+    S.res=CLUES.map((c,i)=>{const L=r.locks[i];return L?{w:L.w,ok:L.ok,h:L.h,done:L.ok||L.w>=2,ht:r.hints[i]||''}:null});
+    save();render();
+  }catch(x){render()}
+}
+document.addEventListener('visibilitychange',()=>{if(!S||S.summary)return;
+  if(document.hidden){S.away++;S.hidAt=Date.now()}else if(S.hidAt){S.awayMs+=Date.now()-S.hidAt;S.hidAt=0}save()});
+setInterval(()=>{if(!S||!S.start||S.summary)return;if(elapsed()>=LIMIT_MIN*60000){if(!busy){busy=true;finish().then(()=>busy=false)}}else stats()},1000);
+resume();
+}
+</script>
+</body>
+</html>
