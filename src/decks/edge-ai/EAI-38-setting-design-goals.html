@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 38 · Setting Design Goals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --letterbox:#e6e4de; --stage:#faf9f6; --card:#ffffff;
+  --ink:#15171b; --body:#4b5057; --soft:#8b9096;
+  --rule:#e2e0d9; --rule2:#c6c3ba;
+  --accent:#23408f; --accent-soft:#eaeef7;
+  --fail:#a8231f; --fail-soft:#fbeeed;
+  --ok:#146b5c; --ok-soft:#e6f1ee;
+  --amber:#b06a12; --amber-soft:#fbf0dc;
+  --display:'Fraunces',Georgia,serif;
+  --sans:'Source Sans 3',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--letterbox);font-family:var(--sans);color:var(--body);-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;top:50%;left:50%;width:1600px;height:900px;transform-origin:50% 50%;
+  background:var(--stage);box-shadow:0 24px 70px rgba(20,22,28,.16);overflow:hidden}
+.slide{position:absolute;inset:0;padding:60px 84px 92px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex;animation:rise .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.eyebrow{position:absolute;top:28px;left:84px;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);z-index:5}
+.eyebrow b{color:var(--accent);font-weight:400}
+.act{position:absolute;top:28px;right:84px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rule2);z-index:5}
+#rail{position:absolute;left:84px;right:84px;bottom:32px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:5}
+#rail i{flex:1;height:3px;background:var(--rule);border-radius:2px;transition:.22s}
+#rail i.done{background:var(--rule2)} #rail i.here{background:var(--accent);height:10px}
+#count{position:absolute;right:84px;bottom:54px;font-family:var(--mono);font-size:13px;color:var(--soft);z-index:5}
+#help{position:absolute;left:84px;bottom:54px;font-family:var(--mono);font-size:12px;color:#adb1b6;letter-spacing:.08em;z-index:5}
+
+.kicker{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:78px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+h2{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.015em;color:var(--ink);margin-bottom:18px}
+p{font-size:23px;line-height:1.45;max-width:36ch}
+p+p{margin-top:12px}
+.big{font-size:29px;line-height:1.32;color:var(--ink);font-weight:300;max-width:30ch}
+.small{font-size:18px;line-height:1.5;color:var(--soft);max-width:62ch}
+strong{color:var(--ink);font-weight:700} em{font-style:italic;color:var(--ink)}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink)}
+code{font-family:var(--mono);font-size:.87em;color:var(--accent);background:var(--accent-soft);padding:.05em .3em;border-radius:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.stack>*+*{margin-top:12px}
+.center{text-align:center;align-items:center}
+.center p,.center .big{margin-left:auto;margin-right:auto}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:18px 20px}
+.panel .lab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:10px}
+.panel p{max-width:none}
+
+.rem{background:var(--card);border:1px solid var(--rule2);border-left:4px solid var(--accent);
+  border-radius:9px;padding:14px 18px;margin-top:14px}
+.rem .h{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rem ul{list-style:none}
+.rem li{font-size:18.5px;line-height:1.42;color:var(--ink);padding:4px 0 4px 18px;position:relative}
+.rem li::before{content:'';position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--rule2)}
+.rem.red{border-left-color:var(--fail)} .rem.red .h{color:var(--fail)}
+.rem.green{border-left-color:var(--ok)} .rem.green .h{color:var(--ok)}
+
+.big-n{font-family:var(--display);font-size:60px;font-weight:600;color:var(--accent);line-height:1}
+.big-n.red{color:var(--fail)} .big-n.green{color:var(--ok)}
+.nlab{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.ngrid{display:grid;gap:20px;text-align:center}
+.ngrid .cellx{border-top:2px solid var(--rule2);padding-top:14px}
+
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+table.dt th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:12px 22px;border-bottom:1px solid var(--rule);text-align:right}
+table.dt td{padding:10px 22px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt tr:last-child td{border-bottom:none}
+/* text tables (added for this deck, same palette) */
+table.dt.txt th,table.dt.txt td{text-align:left}
+table.dt.txt td{font-family:var(--sans);font-size:18px;color:var(--body);padding:8px 20px}
+table.dt.txt td:first-child{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.eq{font-family:var(--mono);font-size:26px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 22px;display:inline-block}
+.eq .v{color:var(--accent);font-weight:700}
+
+/* video hook (added for this deck) */
+.vid{width:1088px;height:612px;border:0;border-radius:11px;background:#14181f;box-shadow:0 18px 40px rgba(20,22,28,.22);display:block}
+.vidwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.vidcap{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.vidcap a{color:var(--accent);text-decoration:none}
+
+/* term card (added) */
+.term-card{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.term-card .word{font-family:var(--display);font-size:56px;font-weight:600;color:var(--accent);line-height:1.05;letter-spacing:-.015em}
+.term-card .word small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin-top:12px;font-weight:400}
+
+/* chips for sorting (added) */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:7px 16px}
+.chip.dev{border-color:var(--ok);background:var(--ok-soft)}
+.chip.cld{border-color:var(--accent);background:var(--accent-soft)}
+.chip.mix{border-color:var(--amber);background:var(--amber-soft)}
+
+/* class 6 */
+pre{background:#14181f;border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;color:#d9dee6;box-shadow:0 10px 24px rgba(20,22,28,.18);overflow:hidden}
+pre .c{color:#7f8896} pre .k{color:#ff96a2} pre .s{color:#ffd47e} pre .f{color:#84d8ea}
+.river{position:relative;overflow:hidden;height:120px;border-radius:8px;background:#f2f1ec}
+.river .rv{position:absolute;left:0;top:0;animation:flow 9s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1680px)}}
+.river .now{position:absolute;right:40px;top:0;bottom:0;border-left:3px solid var(--fail);padding-left:8px;font-family:var(--mono);font-size:13px;color:var(--fail)}
+.rmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--soft);margin-top:6px}
+.calc{padding:20px 26px}
+.crow{display:grid;grid-template-columns:110px 1fr;align-items:center;padding:8px 0}
+.cl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.cb{display:flex;gap:8px;flex-wrap:wrap}
+.cb button,.rbtns button{height:42px;padding:0 18px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer}
+.cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.cformula{font-family:var(--mono);font-size:22px;color:var(--ink);background:var(--stage);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0}
+.cformula b{color:var(--accent)}
+.cbar{display:grid;grid-template-columns:200px 1fr 120px;align-items:center;gap:14px;margin-top:10px}
+.cbl{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.ctrack{height:26px;border-radius:6px;background:var(--rule);overflow:hidden}
+.cfill{height:100%;width:0;background:var(--ok);transition:width .35s ease}
+.cfill.over{background:var(--fail)}
+.cpct{font-family:var(--mono);font-size:16px;color:var(--ink);text-align:right}
+.cverdict{font-size:24px;font-weight:600;color:var(--ink);margin-top:16px}
+.rbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.rbtns button[data-r="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* class 3 */
+.rhead,.rrow{display:grid;grid-template-columns:170px 1fr 44px 1fr 44px 300px;align-items:center;gap:0}
+.rhead span{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:0 0 8px 4px}
+.rrow{margin-top:12px}
+.rlab{font-family:var(--mono);font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.1em}
+.rc{background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:12px 22px;font-size:20px;color:var(--ink);text-align:center}
+.rc.rr{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-family:var(--mono);font-weight:700}
+.rarr{text-align:center;font-size:26px;color:var(--soft)}
+.siggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sigp{padding:14px 18px}
+.sigp svg{display:block;width:100%;height:auto}
+.sigp .rate{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.tile .tk{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tile .tp{font-size:21px;color:var(--ink);font-weight:600;line-height:1.25;margin-top:8px;min-height:52px}
+.tile .ts{font-size:15px;color:var(--body);margin-top:6px}
+.tile .tl{display:flex;gap:6px;margin-top:12px}
+.bl{width:30px;height:30px;border-radius:7px;border:1px solid var(--rule2);font-family:var(--mono);font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--rule2)}
+.bl.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.ucard{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ucard .un{font-family:var(--display);font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.ucard .ut{font-size:20px;font-weight:600;color:var(--ink);margin-top:8px;line-height:1.25}
+.ucard .ud{font-size:16px;color:var(--body);margin-top:6px;line-height:1.35}
+.timer{display:flex;align-items:center;gap:18px;padding:12px 18px}
+.timer .tdisp{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--ink);min-width:150px}
+.timer.done .tdisp{color:var(--fail)}
+.timer button{height:38px;padding:0 16px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--ink);cursor:pointer;margin-left:6px}
+.timer button[data-a="go"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.wbox{border:2px dashed var(--rule2);border-radius:12px;padding:18px;min-height:300px;background:var(--stage)}
+.wbox .wk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.wbox .wq{font-size:18px;color:var(--soft);margin-top:10px;font-style:italic}
+.wbox.filled{border:1px solid var(--ok);border-top:5px solid var(--ok);background:var(--card)}
+.wbox.filled .wk{color:var(--ok)}
+.wbox.filled.blue{border-color:var(--accent)} .wbox.filled.blue .wk{color:var(--accent)}
+.wbox .wa{font-size:21px;color:var(--ink);margin-top:12px;line-height:1.35}
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ntile{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ntile .nb{font-family:var(--display);font-size:40px;font-weight:600;color:var(--accent);line-height:1.05}
+.ntile .nk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:8px}
+.ntile .ns{font-size:15px;color:var(--soft);margin-top:4px}
+
+/* class 38 */
+.num{font-family:var(--mono);font-size:18px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.vm{padding:16px 22px}
+.vmbtns button{text-align:left;height:auto;min-height:50px;padding:10px 16px;font-size:18px;white-space:normal}
+.vmbtns button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.vminfo .vrow{border-top:1px solid var(--rule);padding:12px 0}
+.vminfo .vk{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.vminfo .vv{font-size:22px;margin-top:4px}
+.tobars .tb2{display:grid;grid-template-columns:280px 1fr 200px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.tobars .tr2{height:22px;background:var(--rule);border-radius:4px;overflow:hidden;position:relative}
+.tobars .fl2{height:100%;border-radius:4px;transition:width .25s}
+.tobars .tg{position:absolute;top:-4px;bottom:-4px;width:3px;background:#15171b}
+.tobars .tv{font-family:var(--mono);font-size:17px;text-align:right}
+.gsb{padding:16px 22px}
+.gsout .gl{display:grid;grid-template-columns:44px 1fr 74px 64px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:16px}
+.gsout .gk2{font-family:var(--mono);font-weight:700;color:var(--accent)}
+.gsout .ok{color:var(--ok);font-family:var(--mono);font-size:13px;font-weight:700}
+.gsout .no{color:var(--fail);font-family:var(--mono);font-size:13px;font-weight:700}
+.gsout .gsum{font-size:19px;margin-top:12px;font-weight:600}
+svg text{font-family:'JetBrains Mono',monospace}
+.frag{opacity:0;transition:opacity .28s ease}
+.frag.shown{opacity:1}
+.cue{position:absolute;left:84px;right:84px;bottom:78px;display:none;padding:11px 15px;border-left:4px solid var(--fail);
+  background:var(--fail-soft);color:#8a2420;font-size:17px;line-height:1.4;font-style:italic;z-index:6}
+body.cues .cue{display:block}
+
+#jump{position:absolute;inset:0;z-index:20;background:rgba(250,249,246,.985);display:none;padding:52px 84px}
+#jump.open{display:block}
+#jump h4{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:14px;font-weight:400}
+#jump ol{list-style:none;columns:2;column-gap:60px}
+#jump li{padding:5px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:17px;color:var(--body);display:flex;gap:14px;break-inside:avoid}
+#jump li:hover{color:var(--accent)} #jump li span{font-family:var(--mono);font-size:.72em;color:var(--soft);width:36px}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.frag{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="eyebrow">Edge AI &nbsp;·&nbsp; <b>Class 38</b></div>
+  <div class="act" id="actlab"></div>
+  <div id="deck"></div>
+  <div id="rail"></div>
+  <div id="count"></div>
+  <div id="help">← → &nbsp;·&nbsp; o index &nbsp;·&nbsp; n notes &nbsp;·&nbsp; f full</div>
+  <div id="jump"><h4>Class 38 · running order</h4><ol id="jumplist"></ol></div>
+</div>
+
+<template id="slides">
+<!-- 01 -->
+<section class="slide" data-t="Title" data-act="opening">
+  <div>
+    <div class="kicker">class 38 · unit V · setting design goals</div>
+    <h1>"Works well" is not a goal.<br>A number and a test is.</h1>
+    <p class="big" style="margin-top:26px;max-width:46ch">Last class you drew the edge of your project. Today you decide what "good enough" means inside that edge, so that you know when you are done, and so that the examiner can check.</p>
+  </div>
+  <div class="cue">Theory runs to slide 13; the exercise is one block at the end (slides 14 to 16). Teams need their scope sentence from Class 37. No boards today.</div>
+</section>
+
+<!-- 02 -->
+<section class="slide" data-t="Recall" data-act="opening">
+  <div>
+    <div class="kicker">last class's exit ticket</div>
+    <h2>Your scope in one sentence: who, what, and what not.</h2>
+    <div class="panel frag" style="max-width:1200px"><span class="lab" style="color:var(--accent)">an example (Pump)</span><p style="font-size:24px">For a farmer in a noisy pump house, switch the irrigation motor on, off or on a timer by voice, in Kannada or English, with or without internet; <strong>it will not</strong> diagnose motor faults.</p></div>
+    <div class="ucards frag" style="grid-template-columns:repeat(3,1fr);margin-top:16px">
+      <div class="ucard"><div class="un">who</div><div class="ut">a farmer, a noisy room</div><div class="ud">sets the conditions every goal must hold in</div></div>
+      <div class="ucard"><div class="un">what</div><div class="ut">on, off, timer</div><div class="ud">sets the commands every goal is measured on</div></div>
+      <div class="ucard"><div class="un">what not</div><div class="ut">no fault diagnosis</div><div class="ud">stops goals creeping beyond the project</div></div>
+    </div>
+  </div>
+  <div class="cue">An invented example sentence. Ask two teams to read theirs aloud; check each has all three parts before moving on. Today turns each part of the sentence into goals.</div>
+</section>
+
+<!-- 03 -->
+<section class="slide" data-t="Two teams, one word" data-act="the hook">
+  <div>
+    <div class="kicker">the hook · demo day</div>
+    <h2>Both teams said their system should "work reliably". Who passed?</h2>
+    <div class="split" style="gap:26px">
+      <div class="panel frag"><span class="lab" style="color:var(--fail)">team A</span><p>Goal: "the voice control should work reliably."</p><p class="small">Demo: three commands in a quiet room, all correct. The examiner turns on the pump. Two of three fail. Was the goal met? Nobody can say.</p></div>
+      <div class="panel frag"><span class="lab" style="color:var(--ok)">team B</span><p>Goal: "9 of 10 commands correct at 75 dB pump noise, at 1 m, from 3 speakers not in the training data."</p><p class="small">Demo: they play the noise, run the 30 trials, show 27 of 30. Met, and everyone can see it.</p></div>
+    </div>
+    <p class="frag" style="margin-top:18px;max-width:72ch">Same word, "reliably". One team had a <strong>number and a test</strong>; the other had a hope.</p>
+  </div>
+  <div class="cue">Invented scenario. Ask: what would team A need to add? (Conditions, a number, and how it is measured.) That is the whole class in one slide.</div>
+</section>
+
+<!-- 04 -->
+<section class="slide" data-t="From scope to goals" data-act="kinds of goal">
+  <div>
+    <h2>Scope says where the edges are. Goals say how good it must be inside them.</h2>
+    <svg viewBox="0 0 1380 225" width="100%" height="225">
+      <defs><marker id="sg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b9096"/></marker></defs>
+      <rect x="0" y="50" width="250" height="100" rx="12" fill="#fff" stroke="#c6c3ba" stroke-width="1.6"/><text x="125" y="96" font-size="19" text-anchor="middle" font-weight="700">scope</text><text x="125" y="122" font-size="14" text-anchor="middle" fill="#4b5057">Class 37 · who, what, not</text>
+      <line x1="254" y1="100" x2="336" y2="100" stroke="#8b9096" stroke-width="2" marker-end="url(#sg)"/>
+      <rect x="340" y="50" width="280" height="100" rx="12" fill="#e6f1ee" stroke="#146b5c" stroke-width="2"/><text x="480" y="96" font-size="19" text-anchor="middle" font-weight="700" fill="#146b5c">design goals</text><text x="480" y="122" font-size="14" text-anchor="middle" fill="#4b5057">today · how good</text>
+      <line x1="624" y1="100" x2="706" y2="100" stroke="#8b9096" stroke-width="2" marker-end="url(#sg)"/>
+      <rect x="710" y="50" width="280" height="100" rx="12" fill="#eaeef7" stroke="#23408f" stroke-width="2"/><text x="850" y="96" font-size="19" text-anchor="middle" font-weight="700" fill="#23408f">architecture</text><text x="850" y="122" font-size="14" text-anchor="middle" fill="#4b5057">next · how it is built</text>
+      <line x1="994" y1="100" x2="1076" y2="100" stroke="#8b9096" stroke-width="2" marker-end="url(#sg)"/>
+      <rect x="1080" y="50" width="280" height="100" rx="12" fill="#fff" stroke="#c6c3ba" stroke-width="1.6"/><text x="1220" y="96" font-size="19" text-anchor="middle" font-weight="700">acceptance tests</text><text x="1220" y="122" font-size="14" text-anchor="middle" fill="#4b5057">how you prove it</text>
+      <path d="M1220 154 C 1220 196, 480 196, 480 154" fill="none" stroke="#b06a12" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#sg)"/><text x="850" y="218" font-size="14" text-anchor="middle" fill="#b06a12" font-weight="700">a failed test sends you back to the goals, not just the code</text>
+    </svg>
+    <p class="frag" style="max-width:76ch">Goals come <strong>before</strong> the architecture: whether the language model can live in the cloud depends on your offline goal, not the other way round.</p>
+  </div>
+  <div class="cue">Link to Class 29 (architecture) and Class 31 (evaluation): the goals written today are what Class 31's evaluation plan measures.</div>
+</section>
+
+<!-- 05 -->
+<section class="slide" data-t="Three kinds of goal" data-act="kinds of goal">
+  <div>
+    <h2>Three kinds of design goal. A good sheet has all three.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard frag"><div class="un">system</div><div class="ut">what the user gets</div><div class="ud">"A farmer can start the pump by voice in under 5 s, first time, 9 times in 10." Written in the user's words, measured end to end.</div></div>
+      <div class="ucard frag"><div class="un">technical</div><div class="ut">what the parts must do</div><div class="ud">Accuracy, false accepts per hour, latency, flash and SRAM, energy per command, cost per unit. Written in engineering units.</div></div>
+      <div class="ucard frag"><div class="un">values</div><div class="ut">what it must never do</div><div class="ud">Privacy, fairness, safety, transparency (Class 26). "No audio leaves the board." "Recall within 5 points for every speaker group."</div></div>
+    </div>
+    <p class="frag" style="margin-top:20px;max-width:76ch">Technical goals serve system goals. If a technical goal does not help any system or values goal, ask why it is on the sheet.</p>
+  </div>
+  <div class="cue">Ask each team to say which kind they wrote most of in their head. Engineering students usually only write technical goals; the values column is where most sheets are empty.</div>
+</section>
+
+<!-- 06 -->
+<section class="slide" data-t="Technical goals" data-act="kinds of goal">
+  <div>
+    <h2>Technical goals: six numbers every edge project should write down.</h2>
+    <table class="dt txt" style="width:100%"><tr><th style="width:26%">goal</th><th style="width:24%">an example target</th><th>measured how</th></tr><tr class="frag"><td>accuracy on commands</td><td style="font-family:var(--mono)">≥ 90% on 5 words</td><td>held-out speakers, 3 noise levels</td></tr><tr class="frag"><td>false accepts per hour</td><td style="font-family:var(--mono)">≤ 1 per hour</td><td>24 h of household audio (Class 31)</td></tr><tr class="frag"><td>end-to-end latency</td><td style="font-family:var(--mono)">p95 ≤ 1.5 s</td><td>100 timed commands, word end to action</td></tr><tr class="frag"><td>flash and SRAM</td><td style="font-family:var(--mono)">≤ 1 MB · ≤ 200 KB</td><td>build report and free-heap print</td></tr><tr class="frag"><td>energy per command</td><td style="font-family:var(--mono)">≤ 0.5 J</td><td>assumed power × measured time</td></tr><tr class="frag"><td>cost per unit</td><td style="font-family:var(--mono)">≤ ₹900</td><td>bill of materials per stage</td></tr></table>
+  </div>
+  <div class="cue">All targets are illustrative examples for a voice-command project, not recommended values; each team sets its own from its scope. Every row links back: accuracy and false accepts to Class 31, latency to Class 20, memory to Class 34, energy to Class 18, cost to Class 17 and the project's cost-per-stage marks.</div>
+</section>
+
+<!-- 07 -->
+<section class="slide" data-t="Vague to measurable" data-act="measurable goals">
+  <div>
+    <div class="kicker">try it live · click a vague goal</div>
+    <h2>Turn a hope into a goal: a number, a condition, and a test.</h2>
+    <div class="panel vm split" style="grid-template-columns:.8fr 1.2fr;gap:24px;align-items:start">
+      <div class="cb vmbtns" style="flex-direction:column;align-items:stretch"></div>
+      <div class="vminfo" style="min-height:330px"></div>
+    </div>
+  </div>
+  <div class="cue">SMART is the classic checklist: specific, measurable, achievable, relevant, time-bound. The rewrites are examples for the course project; the point is the pattern (number + condition + test), not these exact numbers.</div>
+</section>
+
+<!-- 08 -->
+<section class="slide" data-t="Goal, constraint or nice-to-have?" data-act="measurable goals">
+  <div>
+    <h2>Not everything on the sheet is the same kind of thing.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:20%">type</th><th style="width:34%">what it means</th><th>example</th></tr>
+      <tr class="frag"><td style="color:var(--fail);font-weight:700">constraint</td><td>fixed from outside; not negotiable</td><td>one ESP32-S3 and one microphone per team; demo on exhibition day</td></tr>
+      <tr class="frag"><td style="color:var(--accent);font-weight:700">goal</td><td>a target you design towards, and test</td><td>9 of 10 commands right at 75 dB noise</td></tr>
+      <tr class="frag"><td style="color:var(--ok);font-weight:700">nice-to-have</td><td>worth doing only if goals are already met</td><td>a second language; a custom wake word per user</td></tr>
+    </table>
+    <p class="frag" style="margin-top:18px;max-width:76ch">Teams that mix these up spend week 6 on the second language while the first one still fails in noise.</p>
+  </div>
+  <div class="cue">Ask each team to label one item of its own as each type. A useful test: "if we drop this, does the project fail?" Yes: goal or constraint. No: nice-to-have.</div>
+</section>
+
+<!-- 09 -->
+<section class="slide" data-t="Goals pull against each other" data-act="trade-offs">
+  <div>
+    <div class="kicker">try it live · tighten one goal, watch the others move</div>
+    <h2>Goals trade against each other. Choose where to stand, on purpose.</h2>
+    <div class="panel calc tox">
+      <div class="crow" style="grid-template-columns:280px 1fr 140px;gap:16px"><span class="cl">false accepts allowed per hour</span><input type="range" class="tfa" min="0" max="20" step="1" value="10"><span class="num tfav"></span></div>
+      <div class="crow" style="grid-template-columns:280px 1fr 140px;gap:16px"><span class="cl">model size budget</span><input type="range" class="tsz" min="20" max="400" step="10" value="120"><span class="num tszv"></span></div>
+      <div class="tobars"></div>
+      <div class="cverdict"></div>
+    </div>
+  </div>
+  <div class="cue">Illustrative curves, not measurements. Stricter false accepts (a higher threshold) raises misses; a smaller model raises misses and lowers latency and memory. Goals marked green are met by the example targets on slide 6. Ask: which goal would a Help team (hospital emergency) refuse to relax? Which would a Bell team relax first?</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="Put them in order" data-act="trade-offs">
+  <div>
+    <h2>When goals collide, the priority order decides, not the loudest teammate.</h2>
+    <div class="ntiles" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ntile frag"><div class="nb" style="font-size:30px">1 · values</div><div class="ns">safety and privacy limits are never traded for speed</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:30px">2 · system</div><div class="ns">the user's job must succeed</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:30px">3 · technical</div><div class="ns">numbers that serve 1 and 2</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:30px">4 · nice-to-have</div><div class="ns">only when 1–3 pass</div></div>
+    </div>
+    <table class="dt txt frag" style="width:100%;margin-top:20px">
+      <tr><th style="width:18%">project</th><th>the goal it would refuse to trade</th></tr>
+      <tr><td>Robo</td><td>"stop" works in under 0.5 s, every time, with no network</td></tr>
+      <tr><td>Help</td><td>no missed "emergency", even from a weak voice</td></tr>
+      <tr><td>Bell</td><td>no audio leaves the home</td></tr>
+    </table>
+  </div>
+  <div class="cue">A default order, not a law; teams may argue for a different one if they can say why. The table's lines are examples for three of the five project options.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="Acceptance tests" data-act="measurable goals">
+  <div>
+    <h2>Every goal gets an acceptance test, written now, run later.</h2>
+    <div class="split" style="grid-template-columns:1fr 1fr;gap:26px">
+      <div class="panel frag"><span class="lab" style="color:var(--accent)">a good acceptance test says</span>
+        <ul style="font-size:21px;line-height:1.6;margin:8px 0 0 22px"><li>what is set up (room, noise, distance, who speaks)</li><li>what is done, how many times</li><li>what is measured, and how</li><li>the pass mark</li></ul></div>
+      <div class="panel frag"><span class="lab" style="color:var(--ok)">example</span>
+        <p style="font-size:20px"><strong>T3 · offline control.</strong> Wi-Fi off. Three people not in training say each of 5 commands twice at 1 m. Pass: ≥ 27 of 30 correct actions, none wrong.</p></div>
+    </div>
+    <p class="frag" style="margin-top:18px;max-width:76ch">Write the tests before you build. If you cannot write a test, the goal is not finished.</p>
+  </div>
+  <div class="cue">Link to the course project's demo marks: a team that walks in with its acceptance tests written can run them in front of the examiner. The example numbers are illustrative.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-t="Goals change, on purpose" data-act="trade-offs">
+  <div>
+    <h2>Goals evolve across iterations, but only with a reason written down.</h2>
+    <svg viewBox="0 0 1380 230" width="100%" height="230">
+      <line x1="60" y1="120" x2="1320" y2="120" stroke="#c6c3ba" stroke-width="2"/>
+      <g class="frag"><circle cx="160" cy="120" r="12" fill="#23408f"/><text x="160" y="90" font-size="16" text-anchor="middle" font-weight="700">week 1</text><text x="160" y="160" font-size="14" text-anchor="middle" fill="#4b5057">≥ 95% accuracy</text><text x="160" y="180" font-size="13" text-anchor="middle" fill="#8b9096">a guess</text></g>
+      <g class="frag"><circle cx="560" cy="120" r="12" fill="#b06a12"/><text x="560" y="90" font-size="16" text-anchor="middle" font-weight="700">week 4 · baseline measured</text><text x="560" y="160" font-size="14" text-anchor="middle" fill="#4b5057">≥ 90% at 75 dB noise</text><text x="560" y="180" font-size="13" text-anchor="middle" fill="#8b9096">noise made 95% unrealistic; condition added</text></g>
+      <g class="frag"><circle cx="980" cy="120" r="12" fill="#146b5c"/><text x="980" y="90" font-size="16" text-anchor="middle" font-weight="700">week 7 · user test</text><text x="980" y="160" font-size="14" text-anchor="middle" fill="#4b5057">+ "no wrong action" added</text><text x="980" y="180" font-size="13" text-anchor="middle" fill="#8b9096">a wrong action hurt more than a miss</text></g>
+      <g class="frag"><circle cx="1280" cy="120" r="12" fill="#15171b"/><text x="1280" y="90" font-size="16" text-anchor="middle" font-weight="700">demo</text><text x="1280" y="160" font-size="14" text-anchor="middle" fill="#4b5057">tests run, as written</text></g>
+    </svg>
+    <p class="frag" style="max-width:76ch">Changing a goal is fine. Changing it silently, the night before the demo, is not. Keep a goal log next to the experiment log from Class 30.</p>
+  </div>
+  <div class="cue">Invented timeline. Values goals are the ones that should almost never be loosened; if a team wants to loosen one, that is a conversation with the teacher, not a log entry.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-t="The course marks are goals too" data-act="closing theory">
+  <div>
+    <div class="kicker">the course project, read as a goal sheet</div>
+    <h2>40 marks, four goals. Design for all four from today.</h2>
+    <svg viewBox="0 0 1380 120" width="100%" height="120" class="marks"></svg>
+    <table class="dt txt frag" style="width:100%;margin-top:6px">
+      <tr><th style="width:30%">marks</th><th>the goal it really sets</th></tr>
+      <tr><td>demo · 12</td><td>system goals met, live, under examiner conditions</td></tr>
+      <tr><td>cost breakdown per stage · 10</td><td>technical goals for time, memory and money at every stage of the pipeline</td></tr>
+      <tr><td>evaluation and responsible AI · 8</td><td>tests that actually ran, and values goals checked</td></tr>
+      <tr><td>individual and viva · 10</td><td>every member can explain any goal and why it was set</td></tr>
+    </table>
+  </div>
+  <div class="cue">From the course project plan. End of theory; teams take out their Class 37 scope sentence.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-t="Goal-sheet checker" data-act="exercise">
+  <div>
+    <div class="kicker">try it live · paste or type one goal per line</div>
+    <h2>Does every goal have a number and a test?</h2>
+    <div class="panel gsb split" style="grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+      <textarea class="gsin" spellcheck="false" style="width:100%;height:380px;font-family:var(--mono);font-size:17px;padding:12px;border:1px solid var(--rule2);border-radius:8px;resize:none">S: farmer starts the pump by voice in under 5 s, 9 of 10 times, tested with 3 new speakers
+S: the system should be easy to use
+T: false accepts at most 1 per hour, measured on 24 h of pump-house audio
+T: fast response
+T: model fits in 200 KB SRAM, checked by the free-heap print
+V: no audio leaves the board, checked by logging every packet sent
+V: works fairly for everyone</textarea>
+      <div class="gsout"></div>
+    </div>
+  </div>
+  <div class="cue">A simple text checker, not artificial intelligence: it looks for a digit (a number) and a testing word (tested, measured, checked, counted, logged, trials, test). System and technical goals pass with both; values goals pass with a test, matching the exit ticket's "a number or a test". Start each line with S, T or V for system, technical or values. Use it on the projector while teams draft their sheets on paper.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-t="Exercise: your goal sheet" data-act="exercise">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+      <div><div class="kicker">exercise · teams of four · your scope sentence in hand</div><h2 style="margin-bottom:6px">Write your project's design-goal sheet.</h2></div>
+      <div class="panel timer" data-secs="1500"><span class="tdisp">25:00</span><span class="tb"><button data-a="go">start</button><button data-a="reset">reset</button></span></div>
+    </div>
+    <div class="ucards" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ucard"><div class="un">1 · 12 min</div><div class="ut">write</div><div class="ud">2 system, 3 technical, 2 values goals. Each with a number and a test.</div></div>
+      <div class="ucard"><div class="un">2 · 3 min</div><div class="ut">order</div><div class="ud">Number all seven by priority. Mark constraints and nice-to-haves separately.</div></div>
+      <div class="ucard"><div class="un">3 · 6 min</div><div class="ut">swap</div><div class="ud">Give your sheet to the next team. They circle any goal with no number or no test.</div></div>
+      <div class="ucard"><div class="un">4 · 4 min</div><div class="ut">fix</div><div class="ud">Rewrite every circled goal. Keep the sheet: it is your gate-1 goal list.</div></div>
+    </div>
+  </div>
+  <div class="cue">Peer review works best if the reviewing team is on a different project option. Circulate during the swap; the most common miss is a values goal with no test.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-t="Worksheet" data-act="exercise">
+  <div>
+    <div class="kicker">exercise · worksheet</div>
+    <h2>Seven goals, each with a number and a test.</h2>
+    <div class="wrow" style="grid-template-columns:repeat(4,1fr)"><div class="wbox" style="min-height:150px"><div class="wk">system 1</div><div class="wq">goal · number · test · rank</div></div><div class="wbox" style="min-height:150px"><div class="wk">system 2</div><div class="wq">goal · number · test · rank</div></div><div class="wbox" style="min-height:150px"><div class="wk">technical 1</div><div class="wq">goal · number · test · rank</div></div><div class="wbox" style="min-height:150px"><div class="wk">technical 2</div><div class="wq">goal · number · test · rank</div></div><div class="wbox" style="min-height:150px"><div class="wk">technical 3</div><div class="wq">goal · number · test · rank</div></div><div class="wbox" style="min-height:150px"><div class="wk">values 1</div><div class="wq">goal · number · test · rank</div></div><div class="wbox" style="min-height:150px"><div class="wk">values 2</div><div class="wq">goal · number · test · rank</div></div><div class="wbox" style="min-height:150px"><div class="wk">priority order, constraints, nice-to-haves</div><div class="wq">rank all seven 1–7 · list constraints · list nice-to-haves</div></div></div>
+  </div>
+  <div class="cue">Collect a photo of each sheet. In Unit V's evaluation classes, teams will run the tests written here.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-t="Exit ticket" data-act="closing">
+  <div class="center">
+    <div class="kicker">exit ticket · on paper, before you leave</div>
+    <h2 style="font-size:44px;max-width:32ch;margin:0 auto">Write three design goals for your project, one system, one technical and one values goal, each with a number or a test.</h2>
+    <p class="small frag" style="margin-top:30px">Next class: <strong>architectural design</strong>. Hardware, software and services that meet these goals.</p>
+  </div>
+  <div class="cue">Check that the three goals belong to three different kinds, and that the values goal has something checkable ("checked by…", "measured on…").</div>
+</section>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  window.addEventListener('resize',fit); fit();
+
+  var deck=document.getElementById('deck');
+  deck.appendChild(document.getElementById('slides').content.cloneNode(true));
+  var slides=Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length,i=0,f=0;
+
+  var rail=document.getElementById('rail'), jl=document.getElementById('jumplist');
+  slides.forEach(function(s,k){
+    rail.appendChild(document.createElement('i'));
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+(s.dataset.t||'');
+    li.onclick=function(){ i=k;f=0;paint(); document.getElementById('jump').classList.remove('open'); };
+    jl.appendChild(li);
+  });
+  var ticks=rail.children, count=document.getElementById('count'), actlab=document.getElementById('actlab');
+
+  function frags(){ return Array.prototype.slice.call(slides[i].querySelectorAll('.frag')); }
+  function stopVideos(){
+    slides.forEach(function(s,k){ if(k!==i){ s.querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src===undefined) fr.dataset.src=fr.src;
+      if(fr.src!=='about:blank') fr.src='about:blank'; }); } });
+    slides[i].querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src && fr.src==='about:blank') fr.src=fr.dataset.src; });
+  }
+  function paint(){
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    for(var k=0;k<N;k++) ticks[k].className = k<i?'done':(k===i?'here':'');
+    count.textContent=String(i+1).padStart(2,'0')+' / '+N;
+    actlab.textContent=slides[i].dataset.act||'';
+    frags().forEach(function(el,k){ el.classList.toggle('shown',k<f); });
+    stopVideos();
+  }
+  function next(){ var n=frags().length; if(f<n){f++;paint();return;} if(i<N-1){i++;f=0;paint();} }
+  function prev(){ if(f>0){f--;paint();return;} if(i>0){i--;f=slides[i].querySelectorAll('.frag').length;paint();} }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key,t=e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA') return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+    else if(k==='Home'){i=0;f=0;paint();}
+    else if(k==='End'){i=N-1;f=0;paint();}
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(k==='n'||k==='N'){document.body.classList.toggle('cues');}
+    else if(k==='o'||k==='O'){document.getElementById('jump').classList.toggle('open');}
+    else if(k==='Escape'){document.getElementById('jump').classList.remove('open');}
+  });
+  var swallowClick=false;
+  document.addEventListener('click',function(e){
+    swallowClick = !!(e.target.closest('.panel')||e.target.closest('#jump')||e.target.closest('button')||e.target.closest('svg')||e.target.closest('a')||e.target.closest('.vidwrap')||e.target.closest('.timer')||e.target.closest('textarea')||e.target.closest('.gsb'));
+  },true);
+  document.addEventListener('click',function(e){
+    if(swallowClick){ swallowClick=false; return; }
+    if(e.clientX<window.innerWidth*0.26) prev(); else next();
+  });
+
+  /* vague to measurable */
+  var VM=[['"It should work reliably."','≥ 9 of 10 commands correct at 75 dB background noise, 1 m from the board, 3 speakers not in training.','30 trials with recorded pump noise played at a measured level; count correct actions.','system'],
+          ['"It should respond quickly."','95% of commands acted on within 1.5 s of the word ending.','time 100 commands on video or with board timestamps; report p95 (Class 31).','technical'],
+          ['"Few false triggers."','At most 1 false wake per hour of normal household sound.','run 24 h of recorded household audio through the board; count wakes.','technical'],
+          ['"Small model."','Whole pipeline fits in 1 MB flash and 200 KB internal SRAM with 20% spare.','build report plus free-heap print at boot (Class 34).','technical'],
+          ['"Respects privacy."','No audio or audio features leave the board; only words and confidences, at most 100 bytes per command.','log every packet sent for an hour; check sizes and contents.','values'],
+          ['"Works for everyone."','Command accuracy within 5 points across men, women, and speakers over 60.','per-group evaluation on a held-out set with at least 5 speakers per group (Class 26).','values'],
+          ['"Cheap."','Bill of materials at most ₹900 per unit at 100 units.','priced parts list, one line per pipeline stage.','technical']];
+  function vmDraw(p,k){
+    p.querySelectorAll('.vmbtns button').forEach(function(b){ b.classList.toggle('on',+b.dataset.k===k); });
+    p.querySelector('.vminfo').innerHTML= k<0? '<p style="color:var(--soft);font-size:21px">Pick a vague goal on the left. Before clicking, ask the class: what number, under what condition, tested how?</p>' :
+      '<div class="vrow" style="border-top:none"><div class="vk">vague</div><div class="vv" style="color:var(--fail)">'+VM[k][0]+'</div></div><div class="vrow"><div class="vk">measurable · '+VM[k][3]+' goal</div><div class="vv" style="color:var(--ok)">'+VM[k][1]+'</div></div><div class="vrow"><div class="vk">the test</div><div class="vv">'+VM[k][2]+'</div></div>';
+  }
+  deck.querySelectorAll('.vm').forEach(function(p){ p.querySelector('.vmbtns').innerHTML=VM.map(function(v,k){return '<button data-k="'+k+'">'+v[0]+'</button>';}).join(''); vmDraw(p,-1); });
+  /* trade-off explorer */
+  function toDraw(p){
+    var fa=+p.querySelector('.tfa').value, sz=+p.querySelector('.tsz').value;
+    p.querySelector('.tfav').textContent=fa+' / h'; p.querySelector('.tszv').textContent=sz+' KB';
+    var miss = 3 + 14*Math.exp(-fa/3.5) + 9*Math.exp(-sz/60);
+    var lat = 180 + sz*1.6;
+    var sram = 40 + sz*1.1;
+    var G=[['false accepts per hour',fa,20,1,' / h',false],['missed commands',miss,40,10,' %',false],['latency (model only)',lat,900,600,' ms',false],['SRAM needed',sram,520,200,' KB',false]];
+    var h='';
+    G.forEach(function(g){ var met=g[1]<=g[3], w=Math.min(100,g[1]/g[2]*100), gx=g[3]/g[2]*100;
+      h+='<div class="tb2"><span class="cl">'+g[0]+'</span><div class="tr2"><div class="fl2" style="width:'+w.toFixed(1)+'%;background:'+(met?'#146b5c':'#a8231f')+'"></div><div class="tg" style="left:'+gx.toFixed(1)+'%"></div></div><span class="tv" style="color:'+(met?'var(--ok)':'var(--fail)')+'">'+(g[1]<10?g[1].toFixed(1):Math.round(g[1]))+g[4]+' · goal ≤ '+g[3]+'</span></div>'; });
+    p.querySelector('.tobars').innerHTML=h;
+    var n=G.filter(function(g){return g[1]<=g[3];}).length, v=p.querySelector('.cverdict');
+    v.style.color= n===4?'var(--ok)':'var(--fail)';
+    v.textContent= n===4? 'All four example goals met here. Is there any slack left to spend?' : n+' of 4 example goals met. To meet the rest, something else has to give: which goal would you relax?';
+  }
+  deck.querySelectorAll('.tox').forEach(function(p){ toDraw(p); p.querySelectorAll('input').forEach(function(x){ x.addEventListener('input',function(){toDraw(p);}); }); });
+  /* marks bar */
+  deck.querySelectorAll('.marks').forEach(function(svg){
+    var M=[['demo',12,'#23408f'],['cost per stage',10,'#146b5c'],['evaluation + resp. AI',8,'#b06a12'],['individual + viva',10,'#a8231f']], x=0, o='';
+    M.forEach(function(m){ var w=m[1]/40*1380; o+='<rect x="'+(x+2)+'" y="20" width="'+(w-4)+'" height="70" rx="8" fill="'+m[2]+'" opacity=".88"/><text x="'+(x+w/2)+'" y="52" font-size="18" text-anchor="middle" fill="#fff" font-weight="700">'+m[0]+'</text><text x="'+(x+w/2)+'" y="76" font-size="16" text-anchor="middle" fill="#fff">'+m[1]+' marks</text>'; x+=w; });
+    svg.innerHTML=o;
+  });
+  /* goal-sheet checker */
+  function gsDraw(p){
+    var L=p.querySelector('.gsin').value.split('\n').map(function(l){return l.trim();}).filter(Boolean), h='', good=0, kinds={};
+    L.forEach(function(l){
+      var m=l.match(/^([STVstv])\s*[:\-·]\s*(.*)$/), k=m?m[1].toUpperCase():'?', txt=m?m[2]:l;
+      kinds[k]=(kinds[k]||0)+1;
+      var num=/\d/.test(txt), test=/\b(test|tested|testing|measure|measured|checked|check|count|counted|logged|log|trials?|timed|recorded)\b/i.test(txt);
+      var pass = k==='V' ? test : (num&&test); if(pass) good++;
+      h+='<div class="gl"><span class="gk2">'+k+'</span><span>'+txt.replace(/</g,'&lt;')+'</span><span class="'+(num?'ok':'no')+'">'+(num?'number':'no number')+'</span><span class="'+(test?'ok':'no')+'">'+(test?'test':'no test')+'</span></div>';
+    });
+    var miss=['S','T','V'].filter(function(k){return !kinds[k];});
+    h+='<div class="gsum" style="color:'+(good===L.length&&!miss.length?'var(--ok)':'var(--fail)')+'">'+good+' of '+L.length+' goals pass (system and technical: a number and a test; values: at least a test)'+(miss.length?' · no '+miss.map(function(k){return {S:'system',T:'technical',V:'values'}[k];}).join(', ')+' goals yet':'')+'.</div>';
+    p.querySelector('.gsout').innerHTML=h;
+  }
+  deck.querySelectorAll('.gsb').forEach(function(p){ gsDraw(p); p.querySelector('.gsin').addEventListener('input',function(){gsDraw(p);}); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.vmbtns button'); if(b){ b.blur(); vmDraw(b.closest('.vm'),+b.dataset.k); }
+  });
+
+  var tmr=null;
+  function tset(el,secs){ el.dataset.left=secs; var m=Math.floor(secs/60), q=secs%60;
+    el.querySelector('.tdisp').textContent=String(m).padStart(2,'0')+':'+String(q).padStart(2,'0');
+    el.classList.toggle('done',secs<=0); }
+  deck.querySelectorAll('.timer').forEach(function(el){ tset(el,+el.dataset.secs); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.timer button'); if(!b) return;
+    var el=b.closest('.timer'), go=el.querySelector('button[data-a="go"]'); b.blur();
+    if(b.dataset.a==='reset'){ clearInterval(tmr); tmr=null; go.textContent='start'; tset(el,+el.dataset.secs); return; }
+    if(tmr){ clearInterval(tmr); tmr=null; go.textContent='start'; return; }
+    go.textContent='pause';
+    tmr=setInterval(function(){ var l=+el.dataset.left-1; tset(el,Math.max(l,0)); if(l<=0){ clearInterval(tmr); tmr=null; go.textContent='start'; } },1000);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 37 · Design Principles and Scoping</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --letterbox:#e6e4de; --stage:#faf9f6; --card:#ffffff;
+  --ink:#15171b; --body:#4b5057; --soft:#8b9096;
+  --rule:#e2e0d9; --rule2:#c6c3ba;
+  --accent:#23408f; --accent-soft:#eaeef7;
+  --fail:#a8231f; --fail-soft:#fbeeed;
+  --ok:#146b5c; --ok-soft:#e6f1ee;
+  --amber:#b06a12; --amber-soft:#fbf0dc;
+  --display:'Fraunces',Georgia,serif;
+  --sans:'Source Sans 3',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--letterbox);font-family:var(--sans);color:var(--body);-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;top:50%;left:50%;width:1600px;height:900px;transform-origin:50% 50%;
+  background:var(--stage);box-shadow:0 24px 70px rgba(20,22,28,.16);overflow:hidden}
+.slide{position:absolute;inset:0;padding:60px 84px 92px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex;animation:rise .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.eyebrow{position:absolute;top:28px;left:84px;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);z-index:5}
+.eyebrow b{color:var(--accent);font-weight:400}
+.act{position:absolute;top:28px;right:84px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rule2);z-index:5}
+#rail{position:absolute;left:84px;right:84px;bottom:32px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:5}
+#rail i{flex:1;height:3px;background:var(--rule);border-radius:2px;transition:.22s}
+#rail i.done{background:var(--rule2)} #rail i.here{background:var(--accent);height:10px}
+#count{position:absolute;right:84px;bottom:54px;font-family:var(--mono);font-size:13px;color:var(--soft);z-index:5}
+#help{position:absolute;left:84px;bottom:54px;font-family:var(--mono);font-size:12px;color:#adb1b6;letter-spacing:.08em;z-index:5}
+
+.kicker{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:78px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+h2{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.015em;color:var(--ink);margin-bottom:18px}
+p{font-size:23px;line-height:1.45;max-width:36ch}
+p+p{margin-top:12px}
+.big{font-size:29px;line-height:1.32;color:var(--ink);font-weight:300;max-width:30ch}
+.small{font-size:18px;line-height:1.5;color:var(--soft);max-width:62ch}
+strong{color:var(--ink);font-weight:700} em{font-style:italic;color:var(--ink)}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink)}
+code{font-family:var(--mono);font-size:.87em;color:var(--accent);background:var(--accent-soft);padding:.05em .3em;border-radius:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.stack>*+*{margin-top:12px}
+.center{text-align:center;align-items:center}
+.center p,.center .big{margin-left:auto;margin-right:auto}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:18px 20px}
+.panel .lab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:10px}
+.panel p{max-width:none}
+
+.rem{background:var(--card);border:1px solid var(--rule2);border-left:4px solid var(--accent);
+  border-radius:9px;padding:14px 18px;margin-top:14px}
+.rem .h{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rem ul{list-style:none}
+.rem li{font-size:18.5px;line-height:1.42;color:var(--ink);padding:4px 0 4px 18px;position:relative}
+.rem li::before{content:'';position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--rule2)}
+.rem.red{border-left-color:var(--fail)} .rem.red .h{color:var(--fail)}
+.rem.green{border-left-color:var(--ok)} .rem.green .h{color:var(--ok)}
+
+.big-n{font-family:var(--display);font-size:60px;font-weight:600;color:var(--accent);line-height:1}
+.big-n.red{color:var(--fail)} .big-n.green{color:var(--ok)}
+.nlab{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.ngrid{display:grid;gap:20px;text-align:center}
+.ngrid .cellx{border-top:2px solid var(--rule2);padding-top:14px}
+
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+table.dt th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:12px 22px;border-bottom:1px solid var(--rule);text-align:right}
+table.dt td{padding:10px 22px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt tr:last-child td{border-bottom:none}
+/* text tables (added for this deck, same palette) */
+table.dt.txt th,table.dt.txt td{text-align:left}
+table.dt.txt td{font-family:var(--sans);font-size:18px;color:var(--body);padding:8px 20px}
+table.dt.txt td:first-child{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.eq{font-family:var(--mono);font-size:26px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 22px;display:inline-block}
+.eq .v{color:var(--accent);font-weight:700}
+
+/* video hook (added for this deck) */
+.vid{width:1088px;height:612px;border:0;border-radius:11px;background:#14181f;box-shadow:0 18px 40px rgba(20,22,28,.22);display:block}
+.vidwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.vidcap{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.vidcap a{color:var(--accent);text-decoration:none}
+
+/* term card (added) */
+.term-card{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.term-card .word{font-family:var(--display);font-size:56px;font-weight:600;color:var(--accent);line-height:1.05;letter-spacing:-.015em}
+.term-card .word small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin-top:12px;font-weight:400}
+
+/* chips for sorting (added) */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:7px 16px}
+.chip.dev{border-color:var(--ok);background:var(--ok-soft)}
+.chip.cld{border-color:var(--accent);background:var(--accent-soft)}
+.chip.mix{border-color:var(--amber);background:var(--amber-soft)}
+
+/* class 6 */
+pre{background:#14181f;border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;color:#d9dee6;box-shadow:0 10px 24px rgba(20,22,28,.18);overflow:hidden}
+pre .c{color:#7f8896} pre .k{color:#ff96a2} pre .s{color:#ffd47e} pre .f{color:#84d8ea}
+.river{position:relative;overflow:hidden;height:120px;border-radius:8px;background:#f2f1ec}
+.river .rv{position:absolute;left:0;top:0;animation:flow 9s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1680px)}}
+.river .now{position:absolute;right:40px;top:0;bottom:0;border-left:3px solid var(--fail);padding-left:8px;font-family:var(--mono);font-size:13px;color:var(--fail)}
+.rmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--soft);margin-top:6px}
+.calc{padding:20px 26px}
+.crow{display:grid;grid-template-columns:110px 1fr;align-items:center;padding:8px 0}
+.cl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.cb{display:flex;gap:8px;flex-wrap:wrap}
+.cb button,.rbtns button{height:42px;padding:0 18px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer}
+.cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.cformula{font-family:var(--mono);font-size:22px;color:var(--ink);background:var(--stage);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0}
+.cformula b{color:var(--accent)}
+.cbar{display:grid;grid-template-columns:200px 1fr 120px;align-items:center;gap:14px;margin-top:10px}
+.cbl{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.ctrack{height:26px;border-radius:6px;background:var(--rule);overflow:hidden}
+.cfill{height:100%;width:0;background:var(--ok);transition:width .35s ease}
+.cfill.over{background:var(--fail)}
+.cpct{font-family:var(--mono);font-size:16px;color:var(--ink);text-align:right}
+.cverdict{font-size:24px;font-weight:600;color:var(--ink);margin-top:16px}
+.rbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.rbtns button[data-r="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* class 3 */
+.rhead,.rrow{display:grid;grid-template-columns:170px 1fr 44px 1fr 44px 300px;align-items:center;gap:0}
+.rhead span{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:0 0 8px 4px}
+.rrow{margin-top:12px}
+.rlab{font-family:var(--mono);font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.1em}
+.rc{background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:12px 22px;font-size:20px;color:var(--ink);text-align:center}
+.rc.rr{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-family:var(--mono);font-weight:700}
+.rarr{text-align:center;font-size:26px;color:var(--soft)}
+.siggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sigp{padding:14px 18px}
+.sigp svg{display:block;width:100%;height:auto}
+.sigp .rate{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.tile .tk{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tile .tp{font-size:21px;color:var(--ink);font-weight:600;line-height:1.25;margin-top:8px;min-height:52px}
+.tile .ts{font-size:15px;color:var(--body);margin-top:6px}
+.tile .tl{display:flex;gap:6px;margin-top:12px}
+.bl{width:30px;height:30px;border-radius:7px;border:1px solid var(--rule2);font-family:var(--mono);font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--rule2)}
+.bl.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.ucard{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ucard .un{font-family:var(--display);font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.ucard .ut{font-size:20px;font-weight:600;color:var(--ink);margin-top:8px;line-height:1.25}
+.ucard .ud{font-size:16px;color:var(--body);margin-top:6px;line-height:1.35}
+.timer{display:flex;align-items:center;gap:18px;padding:12px 18px}
+.timer .tdisp{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--ink);min-width:150px}
+.timer.done .tdisp{color:var(--fail)}
+.timer button{height:38px;padding:0 16px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--ink);cursor:pointer;margin-left:6px}
+.timer button[data-a="go"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.wbox{border:2px dashed var(--rule2);border-radius:12px;padding:18px;min-height:300px;background:var(--stage)}
+.wbox .wk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.wbox .wq{font-size:18px;color:var(--soft);margin-top:10px;font-style:italic}
+.wbox.filled{border:1px solid var(--ok);border-top:5px solid var(--ok);background:var(--card)}
+.wbox.filled .wk{color:var(--ok)}
+.wbox.filled.blue{border-color:var(--accent)} .wbox.filled.blue .wk{color:var(--accent)}
+.wbox .wa{font-size:21px;color:var(--ink);margin-top:12px;line-height:1.35}
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ntile{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ntile .nb{font-family:var(--display);font-size:40px;font-weight:600;color:var(--accent);line-height:1.05}
+.ntile .nk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:8px}
+.ntile .ns{font-size:15px;color:var(--soft);margin-top:4px}
+
+/* class 37 */
+.num{font-family:var(--mono);font-size:18px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.spot{padding:24px 30px;max-width:1300px}
+.qhead2{display:flex;justify-content:space-between;font-family:var(--mono);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.spq{font-family:var(--display);font-size:32px;font-weight:600;color:var(--ink);line-height:1.25;margin:12px 0 18px}
+.spo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.spo button{text-align:left;padding:12px 14px;border:1px solid var(--rule2);background:var(--card);border-radius:10px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer;min-height:58px}
+.spo button.right{background:var(--ok-soft);border-color:var(--ok);border-width:2px}
+.spo button.wrong{background:var(--fail-soft);border-color:var(--fail);color:var(--fail)}
+.spe{min-height:56px;margin-top:14px;font-size:20px;color:var(--body)}
+.spnav{display:flex;justify-content:space-between;margin-top:6px}
+.spnav button{height:44px;padding:0 20px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:15px;color:var(--ink);cursor:pointer}
+.spnav .spnext{background:var(--accent);border-color:var(--accent);color:#fff}
+.sbp{padding:16px 22px}
+.sbcols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sbcol{border:1px dashed var(--rule2);border-radius:10px;padding:10px;min-height:340px}
+.sbcol h4{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px}
+.sbcol button{display:block;width:100%;text-align:left;margin-bottom:8px;padding:9px 12px;border-radius:8px;border:1px solid var(--rule2);background:var(--card);font-family:var(--sans);font-size:16px;color:var(--ink);cursor:pointer}
+.sbcol.must button{border-color:var(--ok);background:var(--ok-soft)}
+.sbcol.wont button{color:var(--soft);text-decoration:line-through}
+.sbbill .br{display:grid;grid-template-columns:1fr 130px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:19px}
+.sbbill .br b{font-family:var(--mono);text-align:right}
+.sbbill .bv{font-size:22px;font-weight:600;margin-top:14px}
+.scc .scp button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.sctw{font-size:17px;color:var(--soft);margin-top:4px}
+svg text{font-family:'JetBrains Mono',monospace}
+.frag{opacity:0;transition:opacity .28s ease}
+.frag.shown{opacity:1}
+.cue{position:absolute;left:84px;right:84px;bottom:78px;display:none;padding:11px 15px;border-left:4px solid var(--fail);
+  background:var(--fail-soft);color:#8a2420;font-size:17px;line-height:1.4;font-style:italic;z-index:6}
+body.cues .cue{display:block}
+
+#jump{position:absolute;inset:0;z-index:20;background:rgba(250,249,246,.985);display:none;padding:52px 84px}
+#jump.open{display:block}
+#jump h4{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:14px;font-weight:400}
+#jump ol{list-style:none;columns:2;column-gap:60px}
+#jump li{padding:5px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:17px;color:var(--body);display:flex;gap:14px;break-inside:avoid}
+#jump li:hover{color:var(--accent)} #jump li span{font-family:var(--mono);font-size:.72em;color:var(--soft);width:36px}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.frag{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="eyebrow">Edge AI &nbsp;·&nbsp; <b>Class 37</b></div>
+  <div class="act" id="actlab"></div>
+  <div id="deck"></div>
+  <div id="rail"></div>
+  <div id="count"></div>
+  <div id="help">← → &nbsp;·&nbsp; o index &nbsp;·&nbsp; n notes &nbsp;·&nbsp; f full</div>
+  <div id="jump"><h4>Class 37 · running order</h4><ol id="jumplist"></ol></div>
+</div>
+
+<template id="slides">
+<!-- 01 -->
+<section class="slide" data-t="Title" data-act="opening">
+  <div>
+    <div class="kicker">class 37 · unit V · designing edge AI applications · design principles and scoping</div>
+    <h1>Decide what you will<br>not build.</h1>
+    <p class="big" style="margin-top:26px;max-width:46ch">Unit IV taught each step once. Unit V is the studio: your project, done properly. It starts with the hardest design decision of all: drawing the edge of the problem.</p>
+  </div>
+  <div class="cue">Theory runs to slide 15; the scoping exercise is one block at the end (slides 16 and 17). Each team needs one sheet (or one shared doc) for its scoping canvas. Unit V revisits Classes 28 to 32 at project depth: point back to them rather than re-teaching.</div>
+</section>
+
+<!-- 02 -->
+<section class="slide" data-t="Recall" data-act="opening">
+  <div>
+    <div class="kicker">last class's exit ticket</div>
+    <h2>How is your project's computation shared?</h2>
+    <table class="dt txt" style="width:100%;max-width:1200px">
+      <tr><th style="width:24%">who</th><th>what it does</th></tr>
+      <tr class="frag"><td>the board</td><td>listens all the time: voice detector, wake model, grammar, slot models, offline table</td></tr>
+      <tr class="frag"><td>laptop or cloud</td><td>gets about 100 bytes of words and confidences; the language model chooses the action and the reply</td></tr>
+      <tr class="frag"><td>the user</td><td>speaks, watches the LED, confirms or repeats; "stop" and "emergency" never leave the board</td></tr>
+    </table>
+    <p class="frag" style="margin-top:18px;max-width:72ch">That is an architecture. Today we ask the question before it: what exactly is the thing for, and what is it <strong>not</strong> for?</p>
+  </div>
+  <div class="cue">Two minutes. Answers that forgot the user row are the cue for today: design starts with people, not boxes.</div>
+</section>
+
+<!-- 03 -->
+<section class="slide" data-t="Two teams, four weeks" data-act="the hook">
+  <div>
+    <div class="kicker">the hook · same project option, same four weeks</div>
+    <h2>Which team will have the better product at the end of the semester?</h2>
+    <svg viewBox="0 0 1360 335" width="100%" height="335"><defs><marker id="hk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b9096"/></marker></defs><rect x="0" y="0" width="640" height="330" rx="14" fill="#ffffff" stroke="#a8231f" stroke-width="2"/><text x="24" y="38" font-size="22" font-weight="700" fill="#a8231f">Team A · "a full kitchen assistant"</text><text x="24" y="66" font-size="16" fill="#4b5057">40 commands, recipes, timers, shopping list, chat</text><text x="24" y="104" font-size="16" fill="#15171b">voice samples collected</text><text x="616" y="104" font-size="16" text-anchor="end" font-weight="700" fill="#a8231f">12 per word</text><line x1="24" y1="118" x2="616" y2="118" stroke="#e2e0d9"/><text x="24" y="148" font-size="16" fill="#15171b">words the model gets right</text><text x="616" y="148" font-size="16" text-anchor="end" font-weight="700" fill="#a8231f">about half</text><line x1="24" y1="162" x2="616" y2="162" stroke="#e2e0d9"/><text x="24" y="192" font-size="16" fill="#15171b">runs on the board?</text><text x="616" y="192" font-size="16" text-anchor="end" font-weight="700" fill="#a8231f">not yet: too big</text><line x1="24" y1="206" x2="616" y2="206" stroke="#e2e0d9"/><text x="24" y="236" font-size="16" fill="#15171b">demo-able today?</text><text x="616" y="236" font-size="16" text-anchor="end" font-weight="700" fill="#a8231f">no</text><line x1="24" y1="250" x2="616" y2="250" stroke="#e2e0d9"/><text x="24" y="312" font-size="17" font-weight="700" fill="#a8231f"> after 4 weeks: works for nobody, yet</text><g class="frag"><rect x="720" y="0" width="640" height="330" rx="14" fill="#ffffff" stroke="#146b5c" stroke-width="2"/><text x="744" y="38" font-size="22" font-weight="700" fill="#146b5c">Team B · "timers for a busy cook"</text><text x="744" y="66" font-size="16" fill="#4b5057">6 commands: start, stop, add, minutes, numbers, cancel</text><text x="744" y="104" font-size="16" fill="#15171b">voice samples collected</text><text x="1336" y="104" font-size="16" text-anchor="end" font-weight="700" fill="#146b5c">150 per word</text><line x1="744" y1="118" x2="1336" y2="118" stroke="#e2e0d9"/><text x="744" y="148" font-size="16" fill="#15171b">words the model gets right</text><text x="1336" y="148" font-size="16" text-anchor="end" font-weight="700" fill="#146b5c">most of them</text><line x1="744" y1="162" x2="1336" y2="162" stroke="#e2e0d9"/><text x="744" y="192" font-size="16" fill="#15171b">runs on the board?</text><text x="1336" y="192" font-size="16" text-anchor="end" font-weight="700" fill="#146b5c">yes, int8</text><line x1="744" y1="206" x2="1336" y2="206" stroke="#e2e0d9"/><text x="744" y="236" font-size="16" fill="#15171b">demo-able today?</text><text x="1336" y="236" font-size="16" text-anchor="end" font-weight="700" fill="#146b5c">yes, and adding a 7th word next</text><line x1="744" y1="250" x2="1336" y2="250" stroke="#e2e0d9"/><text x="744" y="312" font-size="17" font-weight="700" fill="#146b5c"> after 4 weeks: works on the board, in a real kitchen</text></g></svg>
+  </div>
+  <div class="cue">An invented but very typical story. Ask the class first: which ambition is more impressive? (A.) Which team will finish with something that works? (B.) Team B can grow its scope from a working base; Team A has to cut scope late, under pressure, with nothing working. Today: how to be Team B on purpose.</div>
+</section>
+
+<!-- 04 -->
+<section class="slide" data-t="Once a prototype works" data-act="design, revisited">
+  <div>
+    <h2>Class 28 designed the experience on paper. A working prototype changes four things.</h2>
+    <div class="ntiles" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ntile frag"><div class="nb" style="font-size:28px">real errors</div><div class="ns">you now see which words it confuses, not which you feared it would</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:28px">real users</div><div class="ns">people speak faster, softer and further away than you did</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:28px">real costs</div><div class="ns">flash, SRAM, milliseconds and battery are numbers, not guesses</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:28px">real temptation</div><div class="ns">it works, so "just one more feature" starts to sound easy</div></div>
+    </div>
+    <p class="frag" style="margin-top:22px;max-width:76ch">The design job now is to <strong>choose</strong>: which errors to fix, which users to serve first, and which features to refuse.</p>
+  </div>
+  <div class="cue">The fourth tile is scope creep (slide 13). Point back to the storyboards teams made in Class 28: which assumptions did their prototype already break?</div>
+</section>
+
+<!-- 05 -->
+<section class="slide" data-t="Seven design principles" data-act="principles">
+  <div>
+    <h2>Seven principles for an edge AI product.</h2>
+    <div class="ntiles" style="grid-template-columns:repeat(4,1fr)"><div class="ntile frag"><div class="nb" style="font-size:24px">1 · simplest thing that works</div><div class="ns">start with the rule, the threshold, six words; add AI only where it earns its place</div></div><div class="ntile frag"><div class="nb" style="font-size:24px">2 · design for failure</div><div class="ns">every answer is a guess: plan what happens when it is wrong (Class 28)</div></div><div class="ntile frag"><div class="nb" style="font-size:24px">3 · humans stay in control</div><div class="ns">confirm risky actions, offer undo, a way out that never depends on the model</div></div><div class="ntile frag"><div class="nb" style="font-size:24px">4 · private by default</div><div class="ns">keep raw data on the device; send the least you can (Class 26)</div></div><div class="ntile frag"><div class="nb" style="font-size:24px">5 · design for the data you can get</div><div class="ns">a feature you cannot collect data for is a feature you cannot build</div></div><div class="ntile frag"><div class="nb" style="font-size:24px">6 · plan for change</div><div class="ns">voices, rooms and sensors drift: thresholds and models will need updating (Class 32)</div></div><div class="ntile frag"><div class="nb" style="font-size:24px">7 · make it measurable</div><div class="ns">every requirement has a number and a test (Class 31)</div></div><div class="ntile frag" style="border-style:dashed"><div class="nb" style="font-size:24px">8 · yours</div><div class="ns">which one would your team add?</div></div></div>
+  </div>
+  <div class="cue">These are a working list for the course, distilled from Units I to IV, not an official standard. Ask each team which principle their current prototype breaks most.</div>
+</section>
+
+<!-- 06 -->
+<section class="slide" data-t="Spot the broken principle" data-act="principles">
+  <div>
+    <div class="kicker">try it live · vote with hands, then click</div>
+    <h2>Which principle does this product break?</h2>
+    <div class="panel spot">
+      <div class="qhead2"><span class="spn"></span><span class="sps"></span></div>
+      <div class="spq"></div>
+      <div class="spo"></div>
+      <div class="spe"></div>
+      <div class="spnav"><button class="spprev">← previous</button><button class="spnext">next scenario →</button></div>
+    </div>
+  </div>
+  <div class="cue">Invented scenarios. Some break more than one principle; accept a second answer if the reason is good, and ask for it. The score counts first clicks only.</div>
+</section>
+
+<!-- 07 -->
+<section class="slide" data-t="Write the problem statement" data-act="scoping">
+  <div>
+    <h2>Scoping starts with one sentence about a person, not a model.</h2>
+    <div class="cformula" style="font-size:24px;line-height:1.5;margin:10px 0 20px">For <b>[who]</b> in <b>[where, when]</b>, who need to <b>[job]</b>, our device will <b>[do what]</b> so that <b>[outcome]</b>, measured by <b>[number]</b>.</div>
+    <div class="split" style="gap:24px">
+      <div class="rem frag"><div class="h">vague</div><ul><li>"A smart kitchen assistant using edge AI."</li><li>No person, no place, no number: nothing to test.</li></ul></div>
+      <div class="rem green frag"><div class="h">scoped</div><ul><li>"For a cook with wet or busy hands, in a home kitchen with the mixer running, our device sets and cancels timers by voice so that nothing burns, measured by 9 of 10 commands working first time at 1 m."</li></ul></div>
+    </div>
+  </div>
+  <div class="cue">The numbers in the good example are illustrative targets; teams set their own, and Class 31's evaluation plan tests them. Notice the scoped version already says what is out: no recipes, no shopping list.</div>
+</section>
+
+<!-- 08 -->
+<section class="slide" data-t="Users and context" data-act="scoping">
+  <div>
+    <h2>The context decides the design more than the model does.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:20%">ask</th><th style="width:40%">why it matters on the edge</th><th>Help project example</th></tr>
+      <tr class="frag"><td>who speaks?</td><td>ages, accents, voice strength: the data you must collect</td><td>older or unwell patients, weak voices</td></tr>
+      <tr class="frag"><td>where?</td><td>noise, distance, echo: what the microphone hears</td><td>ward with monitors beeping, 1–2 m from the bed</td></tr>
+      <tr class="frag"><td>who else is there?</td><td>false triggers, privacy of bystanders</td><td>visitors, nurses, a TV in the next bed</td></tr>
+      <tr class="frag"><td>what if it fails?</td><td>the cost of each error (Class 31)</td><td>a missed "emergency" is far worse than a false call</td></tr>
+      <tr class="frag"><td>network and power?</td><td>what must work offline (Class 29)</td><td>hospital Wi-Fi may block devices; mains power</td></tr>
+    </table>
+  </div>
+  <div class="cue">Ask each team to answer these five for its own project before the exercise. If a team cannot answer "who speaks?" from real observation, the first task is to go and watch.</div>
+</section>
+
+<!-- 09 -->
+<section class="slide" data-t="In, out, and the MVP" data-act="scoping">
+  <div>
+    <h2>A minimum viable product is a thin slice through everything, not one layer done perfectly.</h2>
+    <svg viewBox="0 0 1360 275" width="100%" height="275"><rect x="0" y="20" width="1360" height="220" rx="14" fill="#f2f1ec" stroke="#c6c3ba" stroke-dasharray="8 6"/><text x="20" y="48" font-size="16" fill="#8b9096" font-weight="700">FULL PRODUCT · one day, maybe</text><rect x="40" y="70" width="300" height="150" rx="10" fill="#ffffff" stroke="#c6c3ba"/><text x="190" y="96" font-size="15" text-anchor="middle" fill="#8b9096">voice</text><rect x="60" y="110" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="60" y="136" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="60" y="162" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="60" y="188" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="370" y="70" width="300" height="150" rx="10" fill="#ffffff" stroke="#c6c3ba"/><text x="520" y="96" font-size="15" text-anchor="middle" fill="#8b9096">model</text><rect x="390" y="110" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="390" y="136" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="390" y="162" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="390" y="188" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="700" y="70" width="300" height="150" rx="10" fill="#ffffff" stroke="#c6c3ba"/><text x="850" y="96" font-size="15" text-anchor="middle" fill="#8b9096">action</text><rect x="720" y="110" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="720" y="136" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="720" y="162" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="720" y="188" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="1030" y="70" width="300" height="150" rx="10" fill="#ffffff" stroke="#c6c3ba"/><text x="1180" y="96" font-size="15" text-anchor="middle" fill="#8b9096">feedback</text><rect x="1050" y="110" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="1050" y="136" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="1050" y="162" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><rect x="1050" y="188" width="260" height="18" rx="4" fill="#c6c3ba" opacity=".5"/><g class="frag"><rect x="30" y="104" width="1300" height="30" rx="8" fill="none" stroke="#146b5c" stroke-width="4"/><rect x="60" y="110" width="260" height="18" rx="4" fill="#146b5c"/><rect x="390" y="110" width="260" height="18" rx="4" fill="#146b5c"/><rect x="720" y="110" width="260" height="18" rx="4" fill="#146b5c"/><rect x="1050" y="110" width="260" height="18" rx="4" fill="#146b5c"/><text x="1330" y="266" font-size="16" fill="#146b5c" font-weight="700" text-anchor="end">MVP: one thin slice through every layer, working end to end</text></g></svg>
+    <div class="split frag" style="gap:24px;margin-top:8px">
+      <div class="rem green"><div class="h">in scope</div><ul><li>what the MVP must do, and the number that proves it</li></ul></div>
+      <div class="rem"><div class="h">out of scope · written down</div><ul><li>what you will deliberately not do this semester, and why: it protects you later</li></ul></div>
+    </div>
+  </div>
+  <div class="cue">The classic mistake is a perfect wake word with no actions, or a beautiful language-model reply with no on-board model. A thin end-to-end slice can be demonstrated, measured and improved; a perfect single layer cannot.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="Scope board" data-act="scoping">
+  <div>
+    <div class="kicker">try it live · click a feature to move it: must → should → won't</div>
+    <h2>Every "must" costs data, compute and weeks. Watch the bill.</h2>
+    <div class="panel sbp split" style="grid-template-columns:1.2fr .8fr;gap:24px;align-items:start">
+      <div class="sbcols"></div>
+      <div class="sbbill"></div>
+    </div>
+  </div>
+  <div class="cue">A Chef-style feature list with invented costs: hours of recording, extra flash, and team-weeks per feature. The 6-week build budget is illustrative; use your own timeline. "Should" items count at half weight because you start them only if the musts finish early. Try putting everything in "must" first, then trim until the weeks fit.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="Constraints" data-act="scoping">
+  <div>
+    <h2>Four constraints you cannot negotiate with.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:16%">constraint</th><th style="width:42%">your course project</th><th>what it rules out</th></tr>
+      <tr class="frag"><td>hardware</td><td>ESP32-S3 · 512 KB SRAM · 8 MB PSRAM · 16 MB flash · one INMP441 · RGB LED, no screen</td><td>big on-board models, displays, a second microphone</td></tr>
+      <tr class="frag"><td>budget</td><td>the kit you have; any API cost for the language model</td><td>paid cloud speech recognition at scale</td></tr>
+      <tr class="frag"><td>time</td><td>the weeks to the demo, shared with your other courses</td><td>features that need a second data collection round</td></tr>
+      <tr class="frag"><td>data</td><td>what four people can record from friends and family in a few weeks</td><td>large vocabularies, rare events, many accents</td></tr>
+    </table>
+    <p class="frag" style="margin-top:16px;max-width:74ch">Write each constraint as a number on your canvas. "Small model" is a wish; "under 200 KB flash and 60 KB of activations" is a constraint.</p>
+  </div>
+  <div class="cue">Fill in the real demo date and API arrangement once they are decided (both are open items in the course-project plan). The model-size example is illustrative.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-t="Name the risks" data-act="scoping">
+  <div>
+    <h2>Name your top three risks while they are still cheap to fix.</h2>
+    <div class="split" style="grid-template-columns:1.1fr .9fr;gap:24px;align-items:center">
+      <svg viewBox="0 0 900 410" width="100%"><rect x="120" y="300" width="146" height="66" fill="#e6f1ee"/><rect x="120" y="230" width="146" height="66" fill="#e6f1ee"/><rect x="120" y="160" width="146" height="66" fill="#e6f1ee"/><rect x="120" y="90" width="146" height="66" fill="#e6f1ee"/><rect x="120" y="20" width="146" height="66" fill="#e6f1ee"/><rect x="270" y="300" width="146" height="66" fill="#e6f1ee"/><rect x="270" y="230" width="146" height="66" fill="#e6f1ee"/><rect x="270" y="160" width="146" height="66" fill="#fbf0dc"/><rect x="270" y="90" width="146" height="66" fill="#fbf0dc"/><rect x="270" y="20" width="146" height="66" fill="#fbf0dc"/><rect x="420" y="300" width="146" height="66" fill="#e6f1ee"/><rect x="420" y="230" width="146" height="66" fill="#fbf0dc"/><rect x="420" y="160" width="146" height="66" fill="#fbf0dc"/><rect x="420" y="90" width="146" height="66" fill="#fbeceb"/><rect x="420" y="20" width="146" height="66" fill="#fbeceb"/><rect x="570" y="300" width="146" height="66" fill="#e6f1ee"/><rect x="570" y="230" width="146" height="66" fill="#fbf0dc"/><rect x="570" y="160" width="146" height="66" fill="#fbeceb"/><rect x="570" y="90" width="146" height="66" fill="#fbeceb"/><rect x="570" y="20" width="146" height="66" fill="#fbeceb"/><rect x="720" y="300" width="146" height="66" fill="#e6f1ee"/><rect x="720" y="230" width="146" height="66" fill="#fbf0dc"/><rect x="720" y="160" width="146" height="66" fill="#fbeceb"/><rect x="720" y="90" width="146" height="66" fill="#fbeceb"/><rect x="720" y="20" width="146" height="66" fill="#fbeceb"/><text x="495" y="400" font-size="15" text-anchor="middle" fill="#4b5057">how likely →</text><text x="96" y="195" font-size="15" text-anchor="middle" fill="#4b5057" transform="rotate(-90 96 195)">how bad if it happens →</text><g class="frag"><circle cx="626" cy="123" r="15" fill="#a8231f"/><text x="626" y="129" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">1</text></g><g class="frag"><circle cx="510" cy="123" r="15" fill="#b06a12"/><text x="510" y="129" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">2</text></g><g class="frag"><circle cx="476" cy="193" r="15" fill="#b06a12"/><text x="476" y="199" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">3</text></g><g class="frag"><circle cx="360" cy="193" r="15" fill="#8b9096"/><text x="360" y="199" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">4</text></g><g class="frag"><circle cx="626" cy="193" r="15" fill="#a8231f"/><text x="626" y="199" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">5</text></g><g class="frag"><circle cx="210" cy="263" r="15" fill="#8b9096"/><text x="210" y="269" font-size="16" fill="#fff" text-anchor="middle" font-weight="700">6</text></g></svg>
+      <div>
+        <div class="frag" style="font-size:18px;margin:4px 0"><b style="color:#a8231f">1</b> · not enough voices</div><div class="frag" style="font-size:18px;margin:4px 0"><b style="color:#b06a12">2</b> · model too big for SRAM</div><div class="frag" style="font-size:18px;margin:4px 0"><b style="color:#b06a12">3</b> · Wi-Fi blocked in the lab</div><div class="frag" style="font-size:18px;margin:4px 0"><b style="color:#8b9096">4</b> · teammate drops out</div><div class="frag" style="font-size:18px;margin:4px 0"><b style="color:#a8231f">5</b> · kitchen noise louder than expected</div><div class="frag" style="font-size:18px;margin:4px 0"><b style="color:#8b9096">6</b> · language model API changes</div><p style="margin-top:12px">For each risk in the red corner, write <strong>one mitigation</strong> and <strong>one early warning sign</strong>.</p>
+        <table class="dt txt frag" style="width:100%;margin-top:12px"><tr><th>risk</th><th>mitigation</th></tr>
+          <tr><td>not enough voices</td><td>start collecting in week 1; 15 people, not 4</td></tr>
+          <tr><td>kitchen noise</td><td>record in the real kitchen from day one</td></tr>
+          <tr><td>too big for SRAM</td><td>check the arena on the board in week 2 (Class 34)</td></tr></table>
+      </div>
+    </div>
+  </div>
+  <div class="cue">Example risks for a Chef team, placed by judgement, not data. The warning sign matters as much as the mitigation: "fewer than 50 samples per word by week 3" tells you early that the data risk is happening.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-t="Scope creep" data-act="scoping">
+  <div>
+    <h2>Scope creep: the project grows one reasonable request at a time.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard frag"><div class="un">sounds like</div><div class="ut">"while we're at it…"</div><div class="ud">"…it could also read recipes." "…let's add Hindi." "…a second sensor would be cool."</div></div>
+      <div class="ucard frag"><div class="un">costs</div><div class="ut">data, retraining, testing</div><div class="ud">every new word needs new recordings, a retrained model, a new evaluation, a new on-board memory check</div></div>
+      <div class="ucard frag"><div class="un">defence</div><div class="ut">the out-of-scope list</div><div class="ud">new ideas go to a "next version" list; something comes in only if something of equal cost goes out</div></div>
+    </div>
+    <p class="frag" style="margin-top:22px;max-width:74ch">A good question for any new idea: <strong>does it make the MVP's number better?</strong> If not, it waits.</p>
+  </div>
+  <div class="cue">Adding a language is the classic edge AI creep: it doubles the data and can double the model. Teams may still choose it, but as a trade, with something else removed.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-t="Scope checker" data-act="scoping">
+  <div>
+    <div class="kicker">try it live · pick a project and set its scope</div>
+    <h2>Too big, too small, or just right for one semester?</h2>
+    <div class="panel calc scc">
+      <div class="crow" style="grid-template-columns:200px 1fr"><span class="cl">project</span><span class="cb scp"><button data-p="0" class="sel">Bell</button><button data-p="1">Pump</button><button data-p="2">Robo</button><button data-p="3">Chef</button><button data-p="4">Help</button></span></div>
+      <div class="crow" style="grid-template-columns:200px 1fr 90px;gap:14px"><span class="cl">command words</span><input type="range" class="sw" min="2" max="40" step="1" value="8"><span class="num swv"></span></div>
+      <div class="crow" style="grid-template-columns:200px 1fr 90px;gap:14px"><span class="cl">different speakers</span><input type="range" class="ss" min="2" max="40" step="1" value="12"><span class="num ssv"></span></div>
+      <div class="crow" style="grid-template-columns:200px 1fr 90px;gap:14px"><span class="cl">noise conditions</span><input type="range" class="sn" min="1" max="6" step="1" value="2"><span class="num snv"></span></div>
+      <div class="crow" style="grid-template-columns:200px 1fr 90px;gap:14px"><span class="cl">weeks to the demo</span><input type="range" class="sk" min="3" max="12" step="1" value="7"><span class="num skv"></span></div>
+      <div class="sctw"></div>
+      <div class="cverdict"></div>
+    </div>
+  </div>
+  <div class="cue">A rough heuristic, not a formula: recordings needed grow with words × speakers × conditions, and each project's twist adds a fixed chunk of work (Pump's numbers in motor noise, Robo's always-on "stop", Chef's whistle model, Help's weak voices, Bell's shared feature extractor). All weights are invented to make the trade-offs visible.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-t="Where this sits in the project" data-act="scoping">
+  <div>
+    <h2>Scoping is gate 1 of your project.</h2>
+    <svg viewBox="0 0 1360 250" width="100%" height="250"><rect x="10" y="60" width="140" height="90" rx="10" fill="#e6f1ee" stroke="#146b5c" stroke-width="2.5"/><text x="80" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 1</text><text x="80" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">scope and</text><text x="80" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">budget</text><text x="80" y="44" font-size="15" text-anchor="middle" fill="#146b5c" font-weight="700">gate 1</text><rect x="160" y="60" width="140" height="90" rx="10" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.5"/><text x="230" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 2</text><text x="230" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">data</text><text x="230" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b"></text><rect x="310" y="60" width="140" height="90" rx="10" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.5"/><text x="380" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 3</text><text x="380" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">baseline:</text><text x="380" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">one classifier</text><rect x="460" y="60" width="140" height="90" rx="10" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.5"/><text x="530" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 4</text><text x="530" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">split</text><text x="530" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">models</text><rect x="610" y="60" width="140" height="90" rx="10" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.5"/><text x="680" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 5</text><text x="680" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">fit the</text><text x="680" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">board</text><rect x="760" y="60" width="140" height="90" rx="10" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.5"/><text x="830" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 6</text><text x="830" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">listen</text><text x="830" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">live</text><rect x="910" y="60" width="140" height="90" rx="10" fill="#e6f1ee" stroke="#146b5c" stroke-width="2.5"/><text x="980" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 7</text><text x="980" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">link and</text><text x="980" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">language</text><text x="980" y="44" font-size="15" text-anchor="middle" fill="#146b5c" font-weight="700">gate 2</text><rect x="1060" y="60" width="140" height="90" rx="10" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.5"/><text x="1130" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 8</text><text x="1130" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">evaluate</text><text x="1130" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b"></text><rect x="1210" y="60" width="140" height="90" rx="10" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.5"/><text x="1280" y="88" font-size="13" text-anchor="middle" fill="#8b9096">phase 9</text><text x="1280" y="114" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b">demo</text><text x="1280" y="134" font-size="15" text-anchor="middle" font-weight="700" fill="#15171b"></text><g class="frag"><rect x="8" y="164" width="144" height="40" rx="8" fill="#146b5c"/><text x="80" y="190" font-size="15" text-anchor="middle" fill="#fff" font-weight="700">today</text></g><g class="frag"><text x="10" y="236" font-size="15" fill="#4b5057">Classes 38 to 45 follow the same path: architecture and patterns, then the iterative workflow, then evaluation, deployment and support.</text></g></svg>
+    <p class="frag" style="max-width:76ch">Gate 1 passes when the canvas is complete, every constraint has a number, and the MVP can be demonstrated by the "listen live" phase.</p>
+  </div>
+  <div class="cue">The nine phases are from the course-project plan. Add the real gate dates once the exhibition and module dates are fixed (still open in the plan). End of theory: hand out the canvas.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-t="Exercise: the scoping canvas" data-act="exercise">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+      <div><div class="kicker">exercise · teams of four · one canvas per team</div><h2 style="margin-bottom:6px">One page that says exactly what you are building.</h2></div>
+      <div class="panel timer" data-secs="1500"><span class="tdisp">25:00</span><span class="tb"><button data-a="go">start</button><button data-a="reset">reset</button></span></div>
+    </div>
+    <div class="wrow" style="grid-template-columns:repeat(3,1fr)"><div class="wbox" style="min-height:150px"><div class="wk">problem statement</div><div class="wq">for whom, where, the job, the outcome, the number</div></div><div class="wbox" style="min-height:150px"><div class="wk">users and context</div><div class="wq">who speaks, where, who else is there, what if it fails</div></div><div class="wbox" style="min-height:150px"><div class="wk">in scope · MVP</div><div class="wq">the thin slice you will demonstrate</div></div><div class="wbox" style="min-height:150px"><div class="wk">out of scope</div><div class="wq">at least three things you will not do, and why</div></div><div class="wbox" style="min-height:150px"><div class="wk">constraints</div><div class="wq">hardware, budget, time, data: each as a number</div></div><div class="wbox" style="min-height:150px"><div class="wk">top three risks</div><div class="wq">each with a mitigation and a warning sign</div></div></div>
+  </div>
+  <div class="cue">15 minutes writing, 10 for two teams to present and the class to challenge. Good challenges: "what is the number?", "who did you actually watch?", "what goes out if that comes in?". Collect the canvases: they are the gate 1 record.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-t="Worksheet" data-act="exercise">
+  <div>
+    <div class="kicker">exercise · after the presentations</div>
+    <h2>Four answers per team.</h2>
+    <div class="wrow" style="grid-template-columns:repeat(4,1fr)"><div class="wbox" style="min-height:200px"><div class="wk">the sentence</div><div class="wq">read your problem statement aloud: does it name a person, a place and a number?</div></div><div class="wbox" style="min-height:200px"><div class="wk">the cut</div><div class="wq">what did your team move from must to won't today, and what did it save?</div></div><div class="wbox" style="min-height:200px"><div class="wk">the risk</div><div class="wq">which risk would end the project, and what will you do this week about it?</div></div><div class="wbox" style="min-height:200px"><div class="wk">the challenge</div><div class="wq">the question from another team that you could not answer yet</div></div></div>
+  </div>
+  <div class="cue">The fourth box is the most useful: it becomes next week's first task.</div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-t="Exit ticket" data-act="closing">
+  <div class="center">
+    <div class="kicker">exit ticket · on paper, before you leave</div>
+    <h2 style="font-size:44px;max-width:32ch;margin:0 auto">Write your project's scope in one sentence: who it is for, what it must do, and one thing it will deliberately not do.</h2>
+    <p class="small frag" style="margin-top:30px">Next class: <strong>setting design goals</strong>. Turning the scope into numbers you can test.</p>
+  </div>
+  <div class="cue">Good answers name a real person and a real setting, a measurable job, and a specific exclusion ("no recipes", "English only", "no actions without confirmation").</div>
+</section>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  window.addEventListener('resize',fit); fit();
+
+  var deck=document.getElementById('deck');
+  deck.appendChild(document.getElementById('slides').content.cloneNode(true));
+  var slides=Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length,i=0,f=0;
+
+  var rail=document.getElementById('rail'), jl=document.getElementById('jumplist');
+  slides.forEach(function(s,k){
+    rail.appendChild(document.createElement('i'));
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+(s.dataset.t||'');
+    li.onclick=function(){ i=k;f=0;paint(); document.getElementById('jump').classList.remove('open'); };
+    jl.appendChild(li);
+  });
+  var ticks=rail.children, count=document.getElementById('count'), actlab=document.getElementById('actlab');
+
+  function frags(){ return Array.prototype.slice.call(slides[i].querySelectorAll('.frag')); }
+  function stopVideos(){
+    slides.forEach(function(s,k){ if(k!==i){ s.querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src===undefined) fr.dataset.src=fr.src;
+      if(fr.src!=='about:blank') fr.src='about:blank'; }); } });
+    slides[i].querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src && fr.src==='about:blank') fr.src=fr.dataset.src; });
+  }
+  function paint(){
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    for(var k=0;k<N;k++) ticks[k].className = k<i?'done':(k===i?'here':'');
+    count.textContent=String(i+1).padStart(2,'0')+' / '+N;
+    actlab.textContent=slides[i].dataset.act||'';
+    frags().forEach(function(el,k){ el.classList.toggle('shown',k<f); });
+    stopVideos();
+  }
+  function next(){ var n=frags().length; if(f<n){f++;paint();return;} if(i<N-1){i++;f=0;paint();} }
+  function prev(){ if(f>0){f--;paint();return;} if(i>0){i--;f=slides[i].querySelectorAll('.frag').length;paint();} }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key,t=e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA') return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+    else if(k==='Home'){i=0;f=0;paint();}
+    else if(k==='End'){i=N-1;f=0;paint();}
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(k==='n'||k==='N'){document.body.classList.toggle('cues');}
+    else if(k==='o'||k==='O'){document.getElementById('jump').classList.toggle('open');}
+    else if(k==='Escape'){document.getElementById('jump').classList.remove('open');}
+  });
+  var swallowClick=false;
+  document.addEventListener('click',function(e){
+    swallowClick = !!(e.target.closest('.panel')||e.target.closest('#jump')||e.target.closest('button')||e.target.closest('svg')||e.target.closest('a')||e.target.closest('.vidwrap')||e.target.closest('.spot')||e.target.closest('.sbp')||e.target.closest('.scc')||e.target.closest('.timer'));
+  },true);
+  document.addEventListener('click',function(e){
+    if(swallowClick){ swallowClick=false; return; }
+    if(e.clientX<window.innerWidth*0.26) prev(); else next();
+  });
+
+  /* principle spotter */
+  var PN=['simplest thing that works','design for failure','humans stay in control','private by default','design for the data you can get','plan for change','make it measurable'];
+  var SPQ=[
+    ['A plant-watering device uses a neural network to decide when soil is dry, though a single moisture threshold worked just as well in tests.',0,'A threshold did the job: the network adds memory, data and failure modes for nothing.'],
+    ['A voice-controlled oven starts heating as soon as it hears "on", with no confirmation and no way to cancel by voice.',2,'A risky action with no confirmation and no undo: the human is not in control. (It also fails to design for failure.)'],
+    ['A doorbell uploads every sound it hears to the cloud "in case we need it later".',3,'Raw audio leaves the device by default. Send events, not recordings (Class 26).'],
+    ['A team promises to detect 30 rare machine faults, but the factory has recordings of only two of them.',4,'You cannot train or test on faults you have no data for. Rethink as anomaly detection (Class 23).'],
+    ['A gas sensor product was calibrated once in the lab and has no way to update its thresholds after sale.',5,'Gas sensors drift (Class 14): without updates, accuracy decays in the field (Class 32).'],
+    ['The project goal says "the assistant should understand users well".',6,'No number, no test. "9 of 10 commands right first time at 1 m" can be measured (Class 31).'],
+    ['When the wake model is unsure, the robot keeps moving and hopes the next frame is clearer.',1,'Uncertainty is not handled: an unsure "stop" should stop (Class 28).'],
+    ['A hearing-aid team adds a cloud language model, so the hearing aid stops working whenever the phone is out of range.',1,'Failure of the network was not designed for: the core job must work offline (Class 29).']];
+  deck.querySelectorAll('.spot').forEach(function(p){
+    var st={i:0,ans:SPQ.map(function(){return -1;})};
+    function draw(){
+      var q=SPQ[st.i], got=st.ans[st.i];
+      p.querySelector('.spn').textContent='scenario '+(st.i+1)+' of '+SPQ.length;
+      var sc=st.ans.filter(function(a,k){return a===SPQ[k][1];}).length, done=st.ans.filter(function(a){return a>=0;}).length;
+      p.querySelector('.sps').textContent='score '+sc+' / '+done;
+      p.querySelector('.spq').textContent=q[0];
+      p.querySelector('.spo').innerHTML=PN.map(function(n,k){ var c=''; if(got>=0){ if(k===q[1]) c='right'; else if(k===got) c='wrong'; } return '<button data-k="'+k+'" class="'+c+'">'+(k+1)+' · '+n+'</button>'; }).join('');
+      p.querySelector('.spe').textContent= got>=0 ? (got===q[1]?'Yes. ':'Mostly this one: ')+q[2] : '';
+      p.querySelector('.spprev').style.visibility=st.i>0?'visible':'hidden';
+      p.querySelector('.spnext').textContent= st.i<SPQ.length-1?'next scenario →':'final score: '+sc+' / '+SPQ.length;
+    }
+    p.addEventListener('click',function(e){
+      var b=e.target.closest('button'); if(!b) return; b.blur();
+      if(b.dataset.k!==undefined){ if(st.ans[st.i]<0) st.ans[st.i]=+b.dataset.k; draw(); return; }
+      if(b.classList.contains('spnext') && st.i<SPQ.length-1){ st.i++; draw(); }
+      if(b.classList.contains('spprev') && st.i>0){ st.i--; draw(); }
+    });
+    draw();
+  });
+  /* scope board */
+  var SF=[['start / stop a timer',2,30,1.0],['set minutes by number words',3,40,1.5],['cooker-whistle counter',2,40,1.5],['two timers at once',0,10,1.0],['offline fallback table',0,5,0.5],['read a recipe aloud',1,120,2.5],['shopping list by voice',3,80,2.0],['Hindi as well as English',8,150,3.0],['answer cooking questions (language model)',0,0,1.5]];
+  var SST=[2,2,1,1,2,0,0,0,1];
+  function sbDraw(p){
+    var cols=['must','should','wont'], names=['must','should',"won't"], h='';
+    cols.forEach(function(c,ci){ h+='<div class="sbcol '+c+'"><h4>'+names[ci]+'</h4>'; SF.forEach(function(f,k){ if(SST[k]===(2-ci)) h+='<button data-f="'+k+'">'+f[0]+'</button>'; }); h+='</div>'; });
+    p.querySelector('.sbcols').innerHTML=h;
+    var hrs=0, kb=0, wk=0;
+    SF.forEach(function(f,k){ var w= SST[k]===2?1:(SST[k]===1?0.5:0); hrs+=f[1]*w; kb+=f[2]*w; wk+=f[3]*w; });
+    var ok=wk<=6;
+    p.querySelector('.sbbill').innerHTML='<div class="br"><span>recording to collect</span><b>'+hrs.toFixed(1)+' h</b></div><div class="br"><span>extra flash on the board</span><b>'+Math.round(kb)+' KB</b></div><div class="br"><span>team-weeks of work</span><b style="color:'+(ok?'var(--ok)':'var(--fail)')+'">'+wk.toFixed(1)+' / 6</b></div><div class="bv" style="color:'+(ok?'var(--ok)':'var(--fail)')+'">'+(ok? 'Fits the 6-week build, with '+(6-wk).toFixed(1)+' weeks of slack.' : 'Over budget by '+(wk-6).toFixed(1)+' weeks: move something to won’t.')+'</div>';
+  }
+  deck.querySelectorAll('.sbp').forEach(sbDraw);
+  /* scope checker */
+  var PJ=[['Bell','shared feature extractor with several heads',1.0],['Pump','number words inside motor noise',1.5],['Robo','an always-on "stop" that bypasses the grammar',1.2],['Chef','a cooker-whistle model alongside speech',1.5],['Help','weak voices and an always-on "emergency"',1.8]];
+  function scDraw(p){
+    var pj=+(p.dataset.p||0), w=+p.querySelector('.sw').value, sp=+p.querySelector('.ss').value, n=+p.querySelector('.sn').value, wk=+p.querySelector('.sk').value;
+    p.querySelector('.swv').textContent=w; p.querySelector('.ssv').textContent=sp; p.querySelector('.snv').textContent=n; p.querySelector('.skv').textContent=wk;
+    var clips=w*sp*n*5, effort=clips/400+w*0.15+PJ[pj][2]*1.5, cover=sp>=10&&n>=2;
+    p.querySelector('.sctw').innerHTML='<strong>'+PJ[pj][0]+'</strong> twist: '+PJ[pj][1]+' · about <strong>'+clips.toLocaleString('en-IN')+'</strong> recordings (5 per word, speaker and condition) · estimated '+effort.toFixed(1)+' weeks of work';
+    var v=p.querySelector('.cverdict');
+    if(effort>wk){ v.style.color='var(--fail)'; v.textContent='Too big: about '+effort.toFixed(1)+' weeks of work for '+wk+' weeks. Cut words or conditions first.'; }
+    else if(!cover){ v.style.color='var(--amber)'; v.textContent='Fits the time, but too few speakers or conditions to trust the result: widen the data before adding words.'; }
+    else if(effort<wk*0.45){ v.style.color='var(--amber)'; v.textContent='Probably too small: room for another word or condition, or a stronger evaluation.'; }
+    else { v.style.color='var(--ok)'; v.textContent='Just right: it fits, with enough speakers and conditions to measure honestly.'; }
+    p.querySelectorAll('.scp button').forEach(function(b){ b.classList.toggle('sel',+b.dataset.p===pj); });
+  }
+  deck.querySelectorAll('.scc').forEach(function(p){ scDraw(p); p.querySelectorAll('input').forEach(function(x){ x.addEventListener('input',function(){ scDraw(p); }); }); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.sbcol button'); if(b){ b.blur(); var k=+b.dataset.f; SST[k]=(SST[k]+2)%3; sbDraw(b.closest('.sbp')); return; }
+    b=e.target.closest('.scp button'); if(b){ b.blur(); var p=b.closest('.scc'); p.dataset.p=b.dataset.p; scDraw(p); return; }
+  });
+
+  var tmr=null;
+  function tset(el,secs){ el.dataset.left=secs; var m=Math.floor(secs/60), q=secs%60;
+    el.querySelector('.tdisp').textContent=String(m).padStart(2,'0')+':'+String(q).padStart(2,'0');
+    el.classList.toggle('done',secs<=0); }
+  deck.querySelectorAll('.timer').forEach(function(el){ tset(el,+el.dataset.secs); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.timer button'); if(!b) return;
+    var el=b.closest('.timer'), go=el.querySelector('button[data-a="go"]'); b.blur();
+    if(b.dataset.a==='reset'){ clearInterval(tmr); tmr=null; go.textContent='start'; tset(el,+el.dataset.secs); return; }
+    if(tmr){ clearInterval(tmr); tmr=null; go.textContent='start'; return; }
+    go.textContent='pause';
+    tmr=setInterval(function(){ var l=+el.dataset.left-1; tset(el,Math.max(l,0)); if(l<=0){ clearInterval(tmr); tmr=null; go.textContent='start'; } },1000);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

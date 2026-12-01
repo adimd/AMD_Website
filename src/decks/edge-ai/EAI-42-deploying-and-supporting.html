@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 42 · Deploying and Supporting Edge AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --letterbox:#e6e4de; --stage:#faf9f6; --card:#ffffff;
+  --ink:#15171b; --body:#4b5057; --soft:#8b9096;
+  --rule:#e2e0d9; --rule2:#c6c3ba;
+  --accent:#23408f; --accent-soft:#eaeef7;
+  --fail:#a8231f; --fail-soft:#fbeeed;
+  --ok:#146b5c; --ok-soft:#e6f1ee;
+  --amber:#b06a12; --amber-soft:#fbf0dc;
+  --display:'Fraunces',Georgia,serif;
+  --sans:'Source Sans 3',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--letterbox);font-family:var(--sans);color:var(--body);-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;top:50%;left:50%;width:1600px;height:900px;transform-origin:50% 50%;
+  background:var(--stage);box-shadow:0 24px 70px rgba(20,22,28,.16);overflow:hidden}
+.slide{position:absolute;inset:0;padding:60px 84px 92px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex;animation:rise .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.eyebrow{position:absolute;top:28px;left:84px;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);z-index:5}
+.eyebrow b{color:var(--accent);font-weight:400}
+.act{position:absolute;top:28px;right:84px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rule2);z-index:5}
+#rail{position:absolute;left:84px;right:84px;bottom:32px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:5}
+#rail i{flex:1;height:3px;background:var(--rule);border-radius:2px;transition:.22s}
+#rail i.done{background:var(--rule2)} #rail i.here{background:var(--accent);height:10px}
+#count{position:absolute;right:84px;bottom:54px;font-family:var(--mono);font-size:13px;color:var(--soft);z-index:5}
+#help{position:absolute;left:84px;bottom:54px;font-family:var(--mono);font-size:12px;color:#adb1b6;letter-spacing:.08em;z-index:5}
+
+.kicker{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:78px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+h2{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.015em;color:var(--ink);margin-bottom:18px}
+p{font-size:23px;line-height:1.45;max-width:36ch}
+p+p{margin-top:12px}
+.big{font-size:29px;line-height:1.32;color:var(--ink);font-weight:300;max-width:30ch}
+.small{font-size:18px;line-height:1.5;color:var(--soft);max-width:62ch}
+strong{color:var(--ink);font-weight:700} em{font-style:italic;color:var(--ink)}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink)}
+code{font-family:var(--mono);font-size:.87em;color:var(--accent);background:var(--accent-soft);padding:.05em .3em;border-radius:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.stack>*+*{margin-top:12px}
+.center{text-align:center;align-items:center}
+.center p,.center .big{margin-left:auto;margin-right:auto}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:18px 20px}
+.panel .lab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:10px}
+.panel p{max-width:none}
+
+.rem{background:var(--card);border:1px solid var(--rule2);border-left:4px solid var(--accent);
+  border-radius:9px;padding:14px 18px;margin-top:14px}
+.rem .h{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rem ul{list-style:none}
+.rem li{font-size:18.5px;line-height:1.42;color:var(--ink);padding:4px 0 4px 18px;position:relative}
+.rem li::before{content:'';position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--rule2)}
+.rem.red{border-left-color:var(--fail)} .rem.red .h{color:var(--fail)}
+.rem.green{border-left-color:var(--ok)} .rem.green .h{color:var(--ok)}
+
+.big-n{font-family:var(--display);font-size:60px;font-weight:600;color:var(--accent);line-height:1}
+.big-n.red{color:var(--fail)} .big-n.green{color:var(--ok)}
+.nlab{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.ngrid{display:grid;gap:20px;text-align:center}
+.ngrid .cellx{border-top:2px solid var(--rule2);padding-top:14px}
+
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+table.dt th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:12px 22px;border-bottom:1px solid var(--rule);text-align:right}
+table.dt td{padding:10px 22px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt tr:last-child td{border-bottom:none}
+/* text tables (added for this deck, same palette) */
+table.dt.txt th,table.dt.txt td{text-align:left}
+table.dt.txt td{font-family:var(--sans);font-size:18px;color:var(--body);padding:8px 20px}
+table.dt.txt td:first-child{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.eq{font-family:var(--mono);font-size:26px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 22px;display:inline-block}
+.eq .v{color:var(--accent);font-weight:700}
+
+/* video hook (added for this deck) */
+.vid{width:1088px;height:612px;border:0;border-radius:11px;background:#14181f;box-shadow:0 18px 40px rgba(20,22,28,.22);display:block}
+.vidwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.vidcap{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.vidcap a{color:var(--accent);text-decoration:none}
+
+/* term card (added) */
+.term-card{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.term-card .word{font-family:var(--display);font-size:56px;font-weight:600;color:var(--accent);line-height:1.05;letter-spacing:-.015em}
+.term-card .word small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin-top:12px;font-weight:400}
+
+/* chips for sorting (added) */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:7px 16px}
+.chip.dev{border-color:var(--ok);background:var(--ok-soft)}
+.chip.cld{border-color:var(--accent);background:var(--accent-soft)}
+.chip.mix{border-color:var(--amber);background:var(--amber-soft)}
+
+/* class 6 */
+pre{background:#14181f;border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;color:#d9dee6;box-shadow:0 10px 24px rgba(20,22,28,.18);overflow:hidden}
+pre .c{color:#7f8896} pre .k{color:#ff96a2} pre .s{color:#ffd47e} pre .f{color:#84d8ea}
+.river{position:relative;overflow:hidden;height:120px;border-radius:8px;background:#f2f1ec}
+.river .rv{position:absolute;left:0;top:0;animation:flow 9s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1680px)}}
+.river .now{position:absolute;right:40px;top:0;bottom:0;border-left:3px solid var(--fail);padding-left:8px;font-family:var(--mono);font-size:13px;color:var(--fail)}
+.rmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--soft);margin-top:6px}
+.calc{padding:20px 26px}
+.crow{display:grid;grid-template-columns:110px 1fr;align-items:center;padding:8px 0}
+.cl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.cb{display:flex;gap:8px;flex-wrap:wrap}
+.cb button,.rbtns button{height:42px;padding:0 18px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer}
+.cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.cformula{font-family:var(--mono);font-size:22px;color:var(--ink);background:var(--stage);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0}
+.cformula b{color:var(--accent)}
+.cbar{display:grid;grid-template-columns:200px 1fr 120px;align-items:center;gap:14px;margin-top:10px}
+.cbl{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.ctrack{height:26px;border-radius:6px;background:var(--rule);overflow:hidden}
+.cfill{height:100%;width:0;background:var(--ok);transition:width .35s ease}
+.cfill.over{background:var(--fail)}
+.cpct{font-family:var(--mono);font-size:16px;color:var(--ink);text-align:right}
+.cverdict{font-size:24px;font-weight:600;color:var(--ink);margin-top:16px}
+.rbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.rbtns button[data-r="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* class 3 */
+.rhead,.rrow{display:grid;grid-template-columns:170px 1fr 44px 1fr 44px 300px;align-items:center;gap:0}
+.rhead span{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:0 0 8px 4px}
+.rrow{margin-top:12px}
+.rlab{font-family:var(--mono);font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.1em}
+.rc{background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:12px 22px;font-size:20px;color:var(--ink);text-align:center}
+.rc.rr{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-family:var(--mono);font-weight:700}
+.rarr{text-align:center;font-size:26px;color:var(--soft)}
+.siggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sigp{padding:14px 18px}
+.sigp svg{display:block;width:100%;height:auto}
+.sigp .rate{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.tile .tk{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tile .tp{font-size:21px;color:var(--ink);font-weight:600;line-height:1.25;margin-top:8px;min-height:52px}
+.tile .ts{font-size:15px;color:var(--body);margin-top:6px}
+.tile .tl{display:flex;gap:6px;margin-top:12px}
+.bl{width:30px;height:30px;border-radius:7px;border:1px solid var(--rule2);font-family:var(--mono);font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--rule2)}
+.bl.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.ucard{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ucard .un{font-family:var(--display);font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.ucard .ut{font-size:20px;font-weight:600;color:var(--ink);margin-top:8px;line-height:1.25}
+.ucard .ud{font-size:16px;color:var(--body);margin-top:6px;line-height:1.35}
+.timer{display:flex;align-items:center;gap:18px;padding:12px 18px}
+.timer .tdisp{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--ink);min-width:150px}
+.timer.done .tdisp{color:var(--fail)}
+.timer button{height:38px;padding:0 16px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--ink);cursor:pointer;margin-left:6px}
+.timer button[data-a="go"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.wbox{border:2px dashed var(--rule2);border-radius:12px;padding:18px;min-height:300px;background:var(--stage)}
+.wbox .wk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.wbox .wq{font-size:18px;color:var(--soft);margin-top:10px;font-style:italic}
+.wbox.filled{border:1px solid var(--ok);border-top:5px solid var(--ok);background:var(--card)}
+.wbox.filled .wk{color:var(--ok)}
+.wbox.filled.blue{border-color:var(--accent)} .wbox.filled.blue .wk{color:var(--accent)}
+.wbox .wa{font-size:21px;color:var(--ink);margin-top:12px;line-height:1.35}
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ntile{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ntile .nb{font-family:var(--display);font-size:40px;font-weight:600;color:var(--accent);line-height:1.05}
+.ntile .nk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:8px}
+.ntile .ns{font-size:15px;color:var(--soft);margin-top:4px}
+
+/* class 42 */
+pre{font-size:13px;line-height:1.34}
+.num{font-family:var(--mono);font-size:18px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.devs button.on,.logbtns button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+.dstats div{border-top:1px solid var(--rule);padding-top:6px;font-size:15px;color:var(--soft)}
+.dstats b{display:block;font-family:var(--mono);font-size:22px;color:var(--ink)}
+.logbtns button{margin-bottom:6px;font-size:15px}
+.ntile .ns{font-size:15px}
+svg text{font-family:'JetBrains Mono',monospace}
+.frag{opacity:0;transition:opacity .28s ease}
+.frag.shown{opacity:1}
+.cue{position:absolute;left:84px;right:84px;bottom:78px;display:none;padding:11px 15px;border-left:4px solid var(--fail);
+  background:var(--fail-soft);color:#8a2420;font-size:17px;line-height:1.4;font-style:italic;z-index:6}
+body.cues .cue{display:block}
+
+#jump{position:absolute;inset:0;z-index:20;background:rgba(250,249,246,.985);display:none;padding:52px 84px}
+#jump.open{display:block}
+#jump h4{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:14px;font-weight:400}
+#jump ol{list-style:none;columns:2;column-gap:60px}
+#jump li{padding:5px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:17px;color:var(--body);display:flex;gap:14px;break-inside:avoid}
+#jump li:hover{color:var(--accent)} #jump li span{font-family:var(--mono);font-size:.72em;color:var(--soft);width:36px}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.frag{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="eyebrow">Edge AI &nbsp;·&nbsp; <b>Class 42</b></div>
+  <div class="act" id="actlab"></div>
+  <div id="deck"></div>
+  <div id="rail"></div>
+  <div id="count"></div>
+  <div id="help">← → &nbsp;·&nbsp; o index &nbsp;·&nbsp; n notes &nbsp;·&nbsp; f full</div>
+  <div id="jump"><h4>Class 42 · running order</h4><ol id="jumplist"></ol></div>
+</div>
+
+<template id="slides">
+<!-- 01 -->
+<section class="slide" data-t="Title" data-act="opening">
+  <div>
+    <div class="kicker">class 42 · unit V · deploying and supporting edge AI applications</div>
+    <h1>The demo is day one,<br>not the finish line.</h1>
+    <p class="big" style="margin-top:26px;max-width:46ch">Class 32 got a model onto the board safely: versions, saved settings, updates you can undo. Today: the years after that. The world changes, the model quietly gets worse, and someone has to notice, fix it, and one day switch it off properly.</p>
+  </div>
+  <div class="cue">Theory runs to slide 14; the lab is one block at the end (slides 15 to 17). INMP441 wiring as before (SCK 15, WS 16, SD 17, L/R to GND). Touch pads 4 and 5 as in Class 32. Preferences is built into Arduino-ESP32; nothing to install.</div>
+</section>
+
+<!-- 02 -->
+<section class="slide" data-t="Recall" data-act="opening">
+  <div>
+    <div class="kicker">last class's exit ticket</div>
+    <h2>Your riskiest assumption, and a one-day test.</h2>
+    <table class="dt txt" style="width:100%;max-width:1250px">
+      <tr><th style="width:38%">assumption</th><th>one-day experiment</th></tr>
+      <tr class="frag"><td>"five speakers are enough data"</td><td>record three new people, test the model on them only</td></tr>
+      <tr class="frag"><td>"the board answers in under a second"</td><td>time the whole pipeline on the board, 100 commands</td></tr>
+      <tr class="frag"><td>"the lab Wi-Fi reaches the language model"</td><td>send 50 dummy messages from the lab bench, count failures</td></tr>
+    </table>
+    <p class="frag" style="margin-top:18px;max-width:74ch">All three test the product <strong>before</strong> it ships. Today's question: which assumptions stop being true <strong>after</strong> it ships?</p>
+  </div>
+  <div class="cue">Take two or three team answers first. Push any team whose experiment takes a week back to "what can you learn by tomorrow?".</div>
+</section>
+
+<!-- 03 -->
+<section class="slide" data-t="Nobody noticed" data-act="the hook">
+  <div>
+    <div class="kicker">the hook · the same doorbell, two years on</div>
+    <h2>Nothing in the firmware changed. So why does it work worse?</h2>
+    <svg viewBox="0 0 1380 300" width="100%" height="300"><line x1="70" y1="122.0" x2="1310" y2="122.0" stroke="#a8231f" stroke-dasharray="6 5"/><text x="80" y="142.0" font-size="14" fill="#a8231f">what users will put up with · 88%</text><text x="60" y="265" font-size="13" text-anchor="end" fill="#8b9096">70%</text><text x="60" y="188" font-size="13" text-anchor="end" fill="#8b9096">80%</text><text x="60" y="112" font-size="13" text-anchor="end" fill="#8b9096">90%</text><text x="60" y="35" font-size="13" text-anchor="end" fill="#8b9096">100%</text><text x="70" y="290" font-size="13" text-anchor="middle" fill="#8b9096">month 0</text><text x="380" y="290" font-size="13" text-anchor="middle" fill="#8b9096">month 6</text><text x="690" y="290" font-size="13" text-anchor="middle" fill="#8b9096">month 12</text><text x="1000" y="290" font-size="13" text-anchor="middle" fill="#8b9096">month 18</text><text x="1310" y="290" font-size="13" text-anchor="middle" fill="#8b9096">month 24</text><circle cx="70.0" cy="68.33333333333331" r="9" fill="#146b5c"/><text x="84.0" y="56.333333333333314" font-size="15" fill="#146b5c" font-weight="700">the demo: 95%</text><polyline points="70.0,68.3 121.7,68.3 173.3,68.3 225.0,68.3 276.7,68.3 328.3,91.3 380.0,114.3 431.7,137.3 483.3,137.3 535.0,137.3 586.7,99.0 638.3,99.0 690.0,99.0 741.7,105.9 793.3,112.8 845.0,119.7 896.7,126.6 948.3,133.5 1000.0,140.4 1051.7,147.3 1103.3,154.2 1155.0,161.1 1206.7,168.0 1258.3,174.9 1310.0,181.8" fill="none" stroke="#23408f" stroke-width="3" class="frag"/><g class="frag"><line x1="328" y1="30" x2="328" y2="260" stroke="#b06a12" stroke-dasharray="4 4"/><text x="336" y="44" font-size="14" fill="#b06a12" font-weight="700">summer: fans on all day</text></g><g class="frag"><line x1="587" y1="30" x2="587" y2="260" stroke="#b06a12" stroke-dasharray="4 4"/><text x="595" y="66" font-size="14" fill="#b06a12" font-weight="700">a new family moves in</text></g><g class="frag"><line x1="897" y1="30" x2="897" y2="260" stroke="#b06a12" stroke-dasharray="4 4"/><text x="905" y="88" font-size="14" fill="#b06a12" font-weight="700">dust in the mic hole</text></g><g class="frag"><text x="1304" y="210" font-size="16" fill="#a8231f" text-anchor="end" font-weight="700">month 24: 80%, and nobody noticed</text></g></svg>
+    <p class="frag" style="max-width:74ch">The model is frozen; the world around it is not. And with no labels in the field, the device cannot see its own accuracy.</p>
+  </div>
+  <div class="cue">An invented story with invented numbers, but the shape is typical. Ask before revealing the events: what could make a frozen model worse? Collect guesses, then reveal. The last line sets the class's problem: how do you notice a drop you cannot measure directly?</div>
+</section>
+
+<!-- 04 -->
+<section class="slide" data-t="Most of a product's life is support" data-act="after deployment">
+  <div>
+    <h2>Most of a product's life happens after the demo.</h2>
+    <svg viewBox="0 0 1380 140" width="100%" height="140"><rect x="60" y="40" width="160" height="60" rx="8" fill="#23408f" opacity=".85"/><text x="140" y="76" font-size="16" text-anchor="middle" fill="#fff" font-weight="700">build</text><rect x="224" y="40" width="70" height="60" rx="8" fill="#146b5c" opacity=".85"/><text x="259" y="76" font-size="15" text-anchor="middle" fill="#fff" font-weight="700">ship</text><rect x="298" y="40" width="900" height="60" rx="8" fill="#b06a12" opacity=".8"/><text x="748" y="76" font-size="17" text-anchor="middle" fill="#fff" font-weight="700">support: years of drift, fixes, updates, questions</text><rect x="1202" y="40" width="120" height="60" rx="8" fill="#8b9096" opacity=".9"/><text x="1262" y="76" font-size="15" text-anchor="middle" fill="#fff" font-weight="700">end of life</text><text x="140" y="126" font-size="13" text-anchor="middle" fill="#4b5057">months</text><text x="748" y="126" font-size="13" text-anchor="middle" fill="#4b5057">years</text><text x="1262" y="126" font-size="13" text-anchor="middle" fill="#4b5057">weeks, done properly</text></svg>
+    <div class="split frag" style="gap:24px;margin-top:14px">
+      <div class="rem"><div class="h">Class 32 gave you the tools</div><ul><li>versions on everything, settings in flash, A/B updates, staged rollouts, rollback</li></ul></div>
+      <div class="rem green"><div class="h">today: when to use them</div><ul><li>notice that something changed, decide what to fix, ship it safely, and keep doing that for years</li></ul></div>
+    </div>
+  </div>
+  <div class="cue">The widths are a picture, not data: support usually runs far longer than development for connected products. The cost slide (12) puts rough numbers on it.</div>
+</section>
+
+<!-- 05 -->
+<section class="slide" data-t="What changes" data-act="after deployment">
+  <div>
+    <h2>Five things change after the model is frozen.</h2>
+    <div class="ntiles" style="grid-template-columns:repeat(5,1fr)">
+      <div class="ntile frag"><div class="nb" style="font-size:26px">data drift</div><div class="ns">the inputs change: fans, rain, a new TV. The words are the same; the sound around them is not.</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">concept drift</div><div class="ns">what the right answer means changes: "lights" now means the new smart bulb, not the old relay</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">sensor ageing</div><div class="ns">dust, humidity, a cracked case: the microphone hears less, gas sensors drift (Class 14)</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">new users</div><div class="ns">a child, a grandparent, a different accent: people the training data never met (Class 26)</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">new places</div><div class="ns">the pump moves to a louder field; the bed alarm moves to a busier ward</div></div>
+    </div>
+  </div>
+  <div class="cue">Ask each project team to name which of the five is most likely for them. Pump: new places and sensor ageing (dust, water). Help: new users. Chef: data drift (new appliances). Bell, Robo: new users and data drift.</div>
+</section>
+
+<!-- 06 -->
+<section class="slide" data-t="Drift simulator" data-act="noticing">
+  <div>
+    <div class="kicker">try it live · two years of one device, week by week</div>
+    <h2>You cannot see accuracy in the field. Can the inputs warn you?</h2>
+    <div class="panel calc dsim">
+      <div class="crow" style="grid-template-columns:200px 1fr"><span class="cl">what happens</span><span class="cb devs"><button data-e="fan" class="on">fan season, months 4–8</button><button data-e="user" class="on">new user, from month 10</button><button data-e="age" class="on">mic ageing, from month 12</button></span></div>
+      <div class="crow" style="grid-template-columns:200px 1fr 120px;gap:16px"><span class="cl">alert sensitivity</span><input type="range" class="dz" min="10" max="60" step="5" value="30"><span class="num dzv"></span></div>
+      <svg viewBox="0 0 1300 300" width="100%" class="dsvg"></svg>
+      <div class="dstats"></div>
+    </div>
+  </div>
+  <div class="cue">Simulated, illustrative numbers. Top: true accuracy (dashed: in the field nobody can see this line). Bottom: two signals the board can compute without labels: how far the background loudness has moved, and how far the average confidence has fallen, both in "standard deviations from the deployment baseline". An alert fires when either stays past the threshold for two weeks. Try each event alone: the fan moves the background, the new user moves only the confidence, ageing creeps. Then slide the threshold: too low, false alarms; too high, months of silent failure.</div>
+</section>
+
+<!-- 07 -->
+<section class="slide" data-t="Signals without labels" data-act="noticing">
+  <div>
+    <h2>Five signals the device can count, with no labels at all.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:30%">signal</th><th style="width:36%">what it catches</th><th>cost on the board</th></tr>
+      <tr class="frag"><td>background level and spread</td><td>new noise, a moved device, a weaker mic</td><td>two running averages</td></tr>
+      <tr class="frag"><td>confidence distribution</td><td>inputs the model finds unfamiliar</td><td>a 10-bin histogram</td></tr>
+      <tr class="frag"><td>"didn't understand" rate</td><td>users repeating themselves: the experience is getting worse</td><td>one counter</td></tr>
+      <tr class="frag"><td>class frequencies</td><td>one word suddenly 5× more common, or never heard any more</td><td>one counter per word</td></tr>
+      <tr class="frag"><td>undo and override</td><td>the device acted, the user immediately reversed it (Class 28)</td><td>one counter</td></tr>
+    </table>
+    <p class="frag" style="margin-top:16px;max-width:76ch">These are <strong>symptoms</strong>, not proof. A drift alert says "go and look", not "retrain now".</p>
+  </div>
+  <div class="cue">All five fit in a few hundred bytes a day and none needs audio to leave the device. The confidence and retry signals pick up changes the background level misses (the new user in the simulator).</div>
+</section>
+
+<!-- 08 -->
+<section class="slide" data-t="Learn from the hard cases" data-act="improving">
+  <div>
+    <h2>The feedback loop: the field shows you where the model fails.</h2>
+    <svg viewBox="0 0 1380 400" width="100%" height="390"><defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b9096"/></marker></defs><g class="frag"><rect x="550" y="1" width="280" height="68" rx="10" fill="#ffffff" stroke="#23408f" stroke-width="2"/><text x="690" y="29" font-size="16" text-anchor="middle" font-weight="700" fill="#23408f">1 · device flags a hard case</text><text x="690" y="53" font-size="13" text-anchor="middle" fill="#4b5057">low confidence or a retry</text></g><g class="frag"><rect x="821" y="84" width="280" height="68" rx="10" fill="#ffffff" stroke="#a8231f" stroke-width="2"/><text x="961" y="112" font-size="16" text-anchor="middle" font-weight="700" fill="#a8231f">2 · ask the user</text><text x="961" y="136" font-size="13" text-anchor="middle" fill="#4b5057">"may we keep this clip?"</text></g><g class="frag"><rect x="821" y="248" width="280" height="68" rx="10" fill="#ffffff" stroke="#b06a12" stroke-width="2"/><text x="961" y="276" font-size="16" text-anchor="middle" font-weight="700" fill="#b06a12">3 · collect with consent</text><text x="961" y="300" font-size="13" text-anchor="middle" fill="#4b5057">clip or features, tagged</text></g><g class="frag"><rect x="550" y="331" width="280" height="68" rx="10" fill="#ffffff" stroke="#4b5057" stroke-width="2"/><text x="690" y="359" font-size="16" text-anchor="middle" font-weight="700" fill="#4b5057">4 · label and add</text><text x="690" y="383" font-size="13" text-anchor="middle" fill="#4b5057">to the training set</text></g><g class="frag"><rect x="279" y="249" width="280" height="68" rx="10" fill="#ffffff" stroke="#146b5c" stroke-width="2"/><text x="419" y="277" font-size="16" text-anchor="middle" font-weight="700" fill="#146b5c">5 · retrain and test</text><text x="419" y="301" font-size="13" text-anchor="middle" fill="#4b5057">old test set and new</text></g><g class="frag"><rect x="279" y="83" width="280" height="68" rx="10" fill="#ffffff" stroke="#23408f" stroke-width="2"/><text x="419" y="111" font-size="16" text-anchor="middle" font-weight="700" fill="#23408f">6 · staged rollout</text><text x="419" y="136" font-size="13" text-anchor="middle" fill="#4b5057">Class 32: 5%, then all</text></g><ellipse cx="690" cy="200" rx="164" ry="115" fill="none" stroke="#c6c3ba" stroke-width="2" stroke-dasharray="6 6"/></svg>
+  </div>
+  <div class="cue">Step 2 is the one teams skip, and it is the one that matters most (Class 26). Two traps to name: only some users agree to share, so the collected data is biased towards them; and if you only retrain on cases the model flagged, you never see the confident mistakes. Mix in a random sample, with consent.</div>
+</section>
+
+<!-- 09 -->
+<section class="slide" data-t="Retrain, then prove it" data-act="improving">
+  <div>
+    <h2>When you retrain, the new model has to earn its place.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ucard frag"><div class="un">1</div><div class="ut">decide when</div><div class="ud">on a schedule (every six months) or on a trigger (a drift alert that a person has checked)</div></div>
+      <div class="ucard frag"><div class="un">2</div><div class="ut">test twice</div><div class="ud">on the old test set (did we break anything?) and on the new field cases (did we fix them?)</div></div>
+      <div class="ucard frag"><div class="un">3</div><div class="ut">champion vs challenger</div><div class="ud">the current model is the champion; the new one replaces it only if it wins on both</div></div>
+      <div class="ucard frag"><div class="un">4</div><div class="ut">ship carefully</div><div class="ud">new MODEL_VERSION, staged rollout, watch the same five signals, keep rollback ready (Class 32)</div></div>
+    </div>
+    <p class="frag" style="margin-top:22px;max-width:74ch">Re-check fit and speed on the board too: a retrained model with one more layer may no longer fit the arena (Class 34).</p>
+  </div>
+  <div class="cue">The classic failure: the new model fixes the fan-season problem and silently gets worse at the grandparent's voice. Testing on the old set catches it; so does per-group evaluation from Class 31.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="What do we log?" data-act="improving">
+  <div>
+    <div class="kicker">try it live · pick what each device reports once a day</div>
+    <h2>Useful to you, safe for them: choose what leaves the device.</h2>
+    <div class="panel calc logp">
+      <div class="cb logbtns" style="flex-wrap:wrap"></div>
+      <div class="cbar" style="grid-template-columns:240px 1fr 190px;margin-top:12px"><span class="cl">usefulness for support</span><div class="ctrack"><div class="cfill lgu"></div></div><span class="cpct lguv"></span></div>
+      <div class="cbar" style="grid-template-columns:240px 1fr 190px"><span class="cl">privacy risk</span><div class="ctrack"><div class="cfill over lgp"></div></div><span class="cpct lgpv"></span></div>
+      <div class="cformula lgb"></div>
+      <div class="cverdict"></div>
+    </div>
+  </div>
+  <div class="cue">Scores are a judgement for discussion, not a standard; byte counts are rough. The teaching point: the top five items (versions, counters, confidence histogram, background summary) give most of the usefulness for a few hundred bytes and almost no risk. Timestamps of every command reveal daily routines; audio, even "only failures", needs explicit opt-in (Class 26) and a deletion plan.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="Who answers when it breaks?" data-act="supporting">
+  <div>
+    <h2>Support is people and documents, not just firmware.</h2>
+    <div class="split" style="grid-template-columns:1fr 1fr;gap:26px;align-items:start">
+      <table class="dt txt frag" style="width:100%">
+        <tr><th style="width:38%">a support process</th><th>what it answers</th></tr>
+        <tr><td>a named owner</td><td>who looks at drift alerts this week?</td></tr>
+        <tr><td>a runbook</td><td>the alert fired: what are the first three checks?</td></tr>
+        <tr><td>user-facing help</td><td>what does the amber light mean? how do I reset it?</td></tr>
+        <tr><td>known issues</td><td>"does not hear well near pressure cookers": say so</td></tr>
+        <tr><td>a change log</td><td>what changed in model v1.3, and why</td></tr>
+      </table>
+      <div class="panel frag"><span class="lab" style="color:var(--accent)">for your course project</span><p>A README with the wiring, versions and the LED meanings; a known-issues list from your evaluation (Class 31); and one page: "if it stops understanding, check these three things".</p><p class="small">It is part of what the next team, or the examiner, will judge.</p></div>
+    </div>
+  </div>
+  <div class="cue">A good runbook entry for the drift alert: 1) has the device moved or the room changed? 2) is the mic hole blocked? 3) did the version change recently? Only then: collect data and retrain.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-t="What support costs" data-act="supporting">
+  <div>
+    <div class="kicker">try it live · illustrative rupee figures, invented for the arithmetic</div>
+    <h2>Building it is the cheap part. Add up the years.</h2>
+    <div class="split" style="grid-template-columns:.9fr 1.1fr;gap:26px;align-items:center">
+      <div class="panel calc scost">
+        <div class="crow" style="grid-template-columns:170px 1fr 110px;gap:12px"><span class="cl">devices</span><input type="range" class="sc-u" min="0" max="4" step="1" value="2"><span class="num sc-uv"></span></div>
+        <div class="crow" style="grid-template-columns:170px 1fr 110px;gap:12px"><span class="cl">years supported</span><input type="range" class="sc-y" min="1" max="7" step="1" value="3"><span class="num sc-yv"></span></div>
+        <div class="crow" style="grid-template-columns:170px 1fr 110px;gap:12px"><span class="cl">cloud ₹ / device / month</span><input type="range" class="sc-c" min="0" max="30" step="2" value="6"><span class="num sc-cv"></span></div>
+        <div class="crow" style="grid-template-columns:170px 1fr 110px;gap:12px"><span class="cl">retrains per year</span><input type="range" class="sc-r" min="0" max="4" step="1" value="2"><span class="num sc-rv"></span></div>
+        <div class="cverdict" style="font-size:20px"></div>
+      </div>
+      <svg viewBox="0 0 700 380" width="100%" class="scsvg"></svg>
+    </div>
+  </div>
+  <div class="cue">Assumptions, all invented: building it costs ₹20 lakh once; support questions arrive at 1 per 100 devices per month at ₹300 each; each retrain (data, labelling, testing, rollout) costs ₹2 lakh; cloud cost per device per month as set. Change "devices" from 100 to 1 lakh and watch support and cloud overtake building. The edge-AI point: keeping work on the device keeps the cloud line small.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-t="End of life" data-act="supporting">
+  <div>
+    <h2>Every product ends. Plan the ending on day one.</h2>
+    <div class="ntiles" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ntile frag"><div class="nb" style="font-size:26px">tell people</div><div class="ns">announce the end of updates well in advance, with a date</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">keep it working</div><div class="ns">if the cloud goes away, the offline path should still run: your project's fallback table</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">delete the data</div><div class="ns">recordings, logs, labels: say what is deleted and when, then do it</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">let go of the device</div><div class="ns">let owners reset or reuse it; recycle the electronics responsibly</div></div>
+    </div>
+    <p class="frag" style="margin-top:22px;max-width:76ch">A device that turns into a brick the day its company's server shuts down has broken a promise its buyers never knew it made (Class 26). Doing the work on the device is one of the best protections.</p>
+  </div>
+  <div class="cue">Real cases exist of connected products that stopped working when the maker shut down its service; describe the pattern rather than naming companies unless you have checked the facts. Ask: which parts of your project would still work with no internet and no language model?</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-t="A support plan for your project" data-act="supporting">
+  <div>
+    <div class="kicker">the course project</div>
+    <h2>Four lines every team should be able to write.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:24%">line</th><th>example: Pump (farm irrigation)</th></tr>
+      <tr class="frag"><td>most likely drift</td><td>motor noise grows as the pump ages; dust in the mic hole</td></tr>
+      <tr class="frag"><td>signals the board counts</td><td>background level and spread, "didn't understand" rate, confidence histogram</td></tr>
+      <tr class="frag"><td>what leaves the device</td><td>the five counters once a day; audio only if the farmer opts in for a week</td></tr>
+      <tr class="frag"><td>when it ends</td><td>timers and the offline table keep working; logs deleted after 90 days</td></tr>
+    </table>
+  </div>
+  <div class="cue">End of theory. The lab builds the first signal: a background-level drift monitor with a saved baseline. Boards out.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-t="Lab: a drift monitor" data-act="lab">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+      <div><div class="kicker">lab · teams of four · board + INMP441</div><h2 style="margin-bottom:6px">Teach the board what "normal" sounds like. Then change the room.</h2></div>
+      <div class="panel timer" data-secs="1500"><span class="tdisp">25:00</span><span class="tb"><button data-a="go">start</button><button data-a="reset">reset</button></span></div>
+    </div>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard"><div class="un">A</div><div class="ut">deploy</div><div class="ud">In a quiet corner, hold pad 4 and press reset: the board learns the background for 10 s and saves it to flash.</div></div>
+      <div class="ucard"><div class="un">B</div><div class="ut">drift</div><div class="ud">Move the board next to a fan, a laptop speaker playing noise, or a window. How long until the LED turns amber?</div></div>
+      <div class="ucard"><div class="un">C</div><div class="ut">tune</div><div class="ud">Change DRIFT_Z and the averaging speed. Can you catch the fan without alarming when someone talks?</div></div>
+    </div>
+    <p class="small" style="margin-top:14px">Send <b>s</b> in the Serial Monitor for a summary. The baseline survives a reset and a re-upload (if "Erase All Flash" is disabled, as in Class 32).</p>
+  </div>
+  <div class="cue">The averaging time here is about 10 seconds so the effect shows in class; a real product would average over hours or days so that one loud conversation never triggers it. Fast teams: add a second signal (how often the loudness passes the voice threshold from Class 19) and alert on either.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-t="Lab code 1: listen and remember" data-act="lab">
+  <div class="split" style="grid-template-columns:1.5fr .5fr;align-items:center">
+    <pre><span class="c">// Class 42 · drift monitor · part 1 of 2</span>
+<span class="k">#include</span> <span class="s">&lt;ESP_I2S.h&gt;</span>
+<span class="k">#include</span> <span class="s">&lt;Preferences.h&gt;</span>
+I2SClass i2s;  Preferences prefs;
+<span class="k">const int</span> N = <span class="s">320</span>;  <span class="k">static int32_t</span> raw[N];   <span class="c">// 20 ms frames</span>
+<span class="k">const float</span> A_SLOW  = <span class="s">0.002</span>;    <span class="c">// ← averaging speed: about 10 s</span>
+<span class="k">const float</span> DRIFT_Z = <span class="s">3.0</span>;      <span class="c">// ← alert when 3 spreads from baseline</span>
+<span class="k">float</span> mean = -<span class="s">60</span>, var = <span class="s">4</span>, baseMean = NAN, baseStd = NAN;
+<span class="k">float</span> lo = <span class="s">0</span>, hi = -<span class="s">200</span>;
+<span class="k">uint32_t</span> frames = <span class="s">0</span>, driftFrames = <span class="s">0</span>;
+
+<span class="k">float</span> <span class="f">frameDb</span>() &#123;                      <span class="c">// loudness of one frame, DC removed</span>
+  i2s.readBytes((<span class="k">char</span>*)raw, <span class="k">sizeof</span>(raw));
+  <span class="k">float</span> m = <span class="s">0</span>, e = <span class="s">0</span>;
+  <span class="k">for</span> (<span class="k">int</span> k = <span class="s">0</span>; k &lt; N; k++) m += (raw[k] &gt;&gt; <span class="s">8</span>) / <span class="s">8388608.0</span>;
+  m /= N;
+  <span class="k">for</span> (<span class="k">int</span> k = <span class="s">0</span>; k &lt; N; k++) &#123; <span class="k">float</span> x = (raw[k] &gt;&gt; <span class="s">8</span>) / <span class="s">8388608.0</span> - m; e += x * x; &#125;
+  <span class="k">return</span> <span class="s">10</span> * log10(e / N + <span class="s">1e-12</span>);
+&#125;
+
+<span class="k">void</span> <span class="f">setup</span>() &#123;
+  Serial.begin(<span class="s">115200</span>);  delay(<span class="s">500</span>);
+  i2s.setPins(<span class="s">15</span>, <span class="s">16</span>, -<span class="s">1</span>, <span class="s">17</span>);
+  i2s.begin(I2S_MODE_STD, <span class="s">16000</span>, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO);
+  <span class="k">bool</span> save = touchRead(<span class="s">4</span>) &gt; touchRead(<span class="s">5</span>) * <span class="s">1.2</span>;   <span class="c">// pad 4 held at boot?</span>
+  <span class="k">for</span> (<span class="k">int</span> k = <span class="s">0</span>; k &lt; <span class="s">500</span>; k++) &#123;             <span class="c">// 10 s warm-up, faster averaging</span>
+    <span class="k">float</span> d = frameDb(), e = d - mean;
+    mean += <span class="s">0.02</span> * e;  var = <span class="s">0.98</span> * (var + <span class="s">0.02</span> * e * e);
+  &#125;
+  prefs.begin(<span class="s">"drift"</span>, <span class="k">false</span>);
+  <span class="k">if</span> (save) &#123;
+    prefs.putFloat(<span class="s">"mean"</span>, mean);  prefs.putFloat(<span class="s">"std"</span>, sqrtf(var));
+    Serial.printf(<span class="s">"baseline SAVED: %.1f dB, spread %.1f dB\n"</span>, mean, sqrtf(var));
+  &#125;
+  baseMean = prefs.getFloat(<span class="s">"mean"</span>, NAN);  baseStd = prefs.getFloat(<span class="s">"std"</span>, NAN);
+  <span class="k">if</span> (isnan(baseMean)) Serial.println(<span class="s">"no baseline yet: hold pad 4 and press reset"</span>);
+  <span class="k">else</span> Serial.printf(<span class="s">"baseline: %.1f dB, spread %.1f dB\n"</span>, baseMean, baseStd);
+&#125;</pre>
+    <div class="stack">
+      <div class="kicker">lab · part A</div>
+      <h2>Two running averages and one saved baseline.</h2>
+      <p class="small">mean: where the background usually is. var: how much it wanders.</p>
+      <p class="small">The baseline is just two floats in flash: what "normal" was on the day you deployed.</p>
+    </div>
+  </div>
+  <div class="cue">Same exponential average as Class 21's one-line IIR, applied to loudness instead of samples. The pad test compares pad 4 with untouched pad 5 (S3 touch values rise when touched), as in Class 32; if your pads read differently at rest, use a fixed threshold from your Class 13 numbers.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-t="Lab code 2: watch and report" data-act="lab">
+  <div class="split" style="grid-template-columns:1.5fr .5fr;align-items:center">
+    <pre><span class="c">// Class 42 · drift monitor · part 2 of 2</span>
+<span class="k">void</span> <span class="f">loop</span>() &#123;
+  <span class="k">float</span> d = frameDb(), e = d - mean;
+  mean += A_SLOW * e;                              <span class="c">// slow running mean</span>
+  var = (<span class="s">1</span> - A_SLOW) * (var + A_SLOW * e * e);      <span class="c">// slow running spread</span>
+  frames++;  lo = fminf(lo, mean);  hi = fmaxf(hi, mean);
+
+  <span class="k">float</span> z = <span class="s">0</span>;
+  <span class="k">if</span> (!isnan(baseMean)) &#123;
+    z = (mean - baseMean) / fmaxf(baseStd, <span class="s">1.0</span>);   <span class="c">// spreads away from "normal"</span>
+    <span class="k">bool</span> drift = fabsf(z) &gt; DRIFT_Z;
+    <span class="k">if</span> (drift) driftFrames++;
+    rgbLedWrite(RGB_BUILTIN, drift ? <span class="s">40</span> : <span class="s">0</span>, drift ? <span class="s">20</span> : <span class="s">30</span>, <span class="s">0</span>);  <span class="c">// amber or green</span>
+  &#125;
+  <span class="k">if</span> (frames % <span class="s">50</span> == <span class="s">0</span>)                              <span class="c">// once a second, for the plotter</span>
+    Serial.printf(<span class="s">"now:%.1f,mean:%.1f,base:%.1f\n"</span>, d, mean, baseMean);
+
+  <span class="k">if</span> (Serial.available() &amp;&amp; Serial.read() == <span class="s">'s'</span>) &#123;    <span class="c">// the "daily" summary</span>
+    Serial.printf(<span class="s">"--- %lu min · mean %.1f dB · spread %.1f dB · range %.1f to %.1f\n"</span>,
+                  frames / <span class="s">3000</span>, mean, sqrtf(var), lo, hi);
+    Serial.printf(<span class="s">"--- baseline %.1f dB · z = %.1f · drifted %.0f%% of the time\n"</span>,
+                  baseMean, z, <span class="s">100.0</span> * driftFrames / frames);
+  &#125;
+&#125;</pre>
+    <div class="stack">
+      <div class="kicker">lab · parts B and C</div>
+      <h2>Make the room change. Time the alert.</h2>
+      <p class="small">Fan on: how many seconds until amber? Fan off: how long until green again?</p>
+      <p class="small">Talk next to it for 20 s. Does it alarm? Which setting would stop that?</p>
+    </div>
+  </div>
+  <div class="cue">The summary line is what a real device would send once a day: about 40 bytes, no audio. The spread floor of 1 dB stops a very quiet, steady baseline from making every small change look like drift. "frames / 3000" is minutes at 50 frames a second.</div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-t="Worksheet" data-act="lab">
+  <div>
+    <div class="kicker">lab · worksheet</div>
+    <h2>Six answers per team.</h2>
+    <div class="wrow" style="grid-template-columns:repeat(3,1fr)"><div class="wbox" style="min-height:190px"><div class="wk">A · baseline</div><div class="wq">saved mean and spread, in dB</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · fan on</div><div class="wq">seconds until amber; the z value</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · fan off</div><div class="wq">seconds until green again</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · talking</div><div class="wq">did it alarm? with which settings?</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · your settings</div><div class="wq">A_SLOW and DRIFT_Z you would ship, and why</div></div><div class="wbox" style="min-height:190px"><div class="wk">D · in your project</div><div class="wq">which signal would you add next, and what would it catch?</div></div></div>
+  </div>
+  <div class="cue">The trade-off in C is the same one as the simulator's threshold slider: faster averaging and a lower threshold catch drift sooner but alarm on ordinary events. A real device would average over hours, so a 20-second conversation barely moves it.</div>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-t="Exit ticket" data-act="closing">
+  <div class="center">
+    <div class="kicker">exit ticket · on paper, before you leave</div>
+    <h2 style="font-size:44px;max-width:32ch;margin:0 auto">Name one way your project could quietly get worse after the demo, and the signal that would tell you.</h2>
+    <p class="small frag" style="margin-top:30px">Next class: <strong>evaluating Edge AI systems</strong>, the whole system and not just the model.</p>
+  </div>
+  <div class="cue">Good answers pair a specific change (new speaker, noisier room, ageing mic, moved device) with a specific signal the board can count (confidence histogram, retry rate, background level). Push back on "accuracy drops" as a signal: in the field, nobody can measure it directly.</div>
+</section>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  window.addEventListener('resize',fit); fit();
+
+  var deck=document.getElementById('deck');
+  deck.appendChild(document.getElementById('slides').content.cloneNode(true));
+  var slides=Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length,i=0,f=0;
+
+  var rail=document.getElementById('rail'), jl=document.getElementById('jumplist');
+  slides.forEach(function(s,k){
+    rail.appendChild(document.createElement('i'));
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+(s.dataset.t||'');
+    li.onclick=function(){ i=k;f=0;paint(); document.getElementById('jump').classList.remove('open'); };
+    jl.appendChild(li);
+  });
+  var ticks=rail.children, count=document.getElementById('count'), actlab=document.getElementById('actlab');
+
+  function frags(){ return Array.prototype.slice.call(slides[i].querySelectorAll('.frag')); }
+  function stopVideos(){
+    slides.forEach(function(s,k){ if(k!==i){ s.querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src===undefined) fr.dataset.src=fr.src;
+      if(fr.src!=='about:blank') fr.src='about:blank'; }); } });
+    slides[i].querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src && fr.src==='about:blank') fr.src=fr.dataset.src; });
+  }
+  function paint(){
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    for(var k=0;k<N;k++) ticks[k].className = k<i?'done':(k===i?'here':'');
+    count.textContent=String(i+1).padStart(2,'0')+' / '+N;
+    actlab.textContent=slides[i].dataset.act||'';
+    frags().forEach(function(el,k){ el.classList.toggle('shown',k<f); });
+    stopVideos();
+  }
+  function next(){ var n=frags().length; if(f<n){f++;paint();return;} if(i<N-1){i++;f=0;paint();} }
+  function prev(){ if(f>0){f--;paint();return;} if(i>0){i--;f=slides[i].querySelectorAll('.frag').length;paint();} }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key,t=e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA') return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+    else if(k==='Home'){i=0;f=0;paint();}
+    else if(k==='End'){i=N-1;f=0;paint();}
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(k==='n'||k==='N'){document.body.classList.toggle('cues');}
+    else if(k==='o'||k==='O'){document.getElementById('jump').classList.toggle('open');}
+    else if(k==='Escape'){document.getElementById('jump').classList.remove('open');}
+  });
+  var swallowClick=false;
+  document.addEventListener('click',function(e){
+    swallowClick = !!(e.target.closest('.panel')||e.target.closest('#jump')||e.target.closest('button')||e.target.closest('svg')||e.target.closest('a')||e.target.closest('.vidwrap')||e.target.closest('.timer')||e.target.closest('pre'));
+  },true);
+  document.addEventListener('click',function(e){
+    if(swallowClick){ swallowClick=false; return; }
+    if(e.clientX<window.innerWidth*0.26) prev(); else next();
+  });
+
+  /* drift simulator */
+  var DW=104, DN=[]; (function(){ var seed=11; function r(){ seed=(seed*16807)%2147483647; return seed/2147483647; } function gs(){ var u=r()||1e-9, v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+    for(var w=0;w<DW;w++) DN.push([gs(),gs(),gs()]); })();
+  function dsimDraw(p){
+    var on={}; p.querySelectorAll('.devs button').forEach(function(b){ on[b.dataset.e]=b.classList.contains('on'); });
+    var T=+p.querySelector('.dz').value/10; p.querySelector('.dzv').textContent=T.toFixed(1)+' σ';
+    var acc=[], zb=[], zc=[];
+    for(var w=0;w<DW;w++){
+      var m=w/4.33, a=94, bg=0, cf=0;
+      if(on.fan && m>=4 && m<8.5){ var ramp=Math.min(1,(m-4)/0.7, (8.5-m)/0.7); a-=10*ramp; bg+=8*ramp; cf+=0.07*ramp; }
+      if(on.user && m>=10){ a-=7; cf+=0.05; }
+      if(on.age && m>=12){ var y=m-12; a-=0.7*y; bg-=0.55*y; cf+=0.008*y; }
+      acc.push(a+DN[w][0]*0.6);
+      zb.push((bg+DN[w][1]*1.0)/1.0);
+      zc.push((cf+DN[w][2]*0.02)/0.02);
+    }
+    var alert=[], run=0;
+    for(var w2=0;w2<DW;w2++){ var hit=Math.abs(zb[w2])>T||zc[w2]>T; run=hit?run+1:0; alert.push(run>=2); }
+    function X(w){ return 80+w/(DW-1)*1190; }
+    var o='';
+    function YA(a){ return 130-(a-70)/26*110; }
+    o+='<text x="80" y="14" font-size="14" fill="#4b5057" font-weight="700">true accuracy · invisible in the field</text>';
+    o+='<line x1="80" y1="'+YA(88)+'" x2="1270" y2="'+YA(88)+'" stroke="#a8231f" stroke-dasharray="5 5"/><text x="1272" y="'+(YA(88)+4)+'" font-size="12" fill="#a8231f">88%</text>';
+    var d=''; acc.forEach(function(a,w){ d+=(w?'L':'M')+X(w).toFixed(1)+' '+YA(Math.max(70,a)).toFixed(1); }); o+='<path d="'+d+'" fill="none" stroke="#8b9096" stroke-width="2.5" stroke-dasharray="7 4"/>';
+    function YZ(z){ return 270-Math.max(-2,Math.min(9,z))/11*110-22; }
+    o+='<text x="80" y="160" font-size="14" fill="#4b5057" font-weight="700">what the board can see · distance from baseline, in spreads</text>';
+    o+='<line x1="80" y1="'+YZ(T)+'" x2="1270" y2="'+YZ(T)+'" stroke="#b06a12" stroke-dasharray="5 5"/><text x="1272" y="'+(YZ(T)+4)+'" font-size="12" fill="#b06a12">'+T.toFixed(1)+'</text>';
+    var d1='', d2=''; for(var w3=0;w3<DW;w3++){ d1+=(w3?'L':'M')+X(w3).toFixed(1)+' '+YZ(Math.abs(zb[w3])).toFixed(1); d2+=(w3?'L':'M')+X(w3).toFixed(1)+' '+YZ(zc[w3]).toFixed(1); }
+    o+='<path d="'+d1+'" fill="none" stroke="#23408f" stroke-width="2"/><path d="'+d2+'" fill="none" stroke="#146b5c" stroke-width="2"/>';
+    o+='<rect x="700" y="150" width="12" height="12" fill="#23408f"/><text x="718" y="161" font-size="13" fill="#4b5057">background level</text><rect x="860" y="150" width="12" height="12" fill="#146b5c"/><text x="878" y="161" font-size="13" fill="#4b5057">confidence drop</text>';
+    for(var w4=0;w4<DW;w4++) if(alert[w4]) o+='<rect x="'+(X(w4)-5)+'" y="262" width="10" height="12" fill="#b06a12"/>';
+    [0,6,12,18,24].forEach(function(m){ o+='<text x="'+X(Math.min(m*4.33,DW-1))+'" y="292" font-size="12" text-anchor="'+(m===24?'end':'middle')+'" fill="#8b9096">month '+m+'</text>'; });
+    p.querySelector('.dsvg').innerHTML=o;
+    var bad=0, caught=0, fa=0, firstBad=-1, firstAl=-1;
+    for(var w5=0;w5<DW;w5++){ var b=acc[w5]<88; if(b){ bad++; if(alert[w5]) caught++; if(firstBad<0) firstBad=w5; } else if(alert[w5]) fa++; if(alert[w5]&&firstAl<0&&b) firstAl=w5; }
+    var lag= firstBad<0? '–' : (firstAl<0? 'never' : (firstAl-firstBad)+' wk');
+    p.querySelector('.dstats').innerHTML='<div>weeks below 88%<b>'+bad+'</b></div><div>of those, alert on<b style="color:'+(bad&&caught/bad<0.5?'var(--fail)':'var(--ok)')+'">'+(bad?Math.round(caught/bad*100)+'%':'–')+'</b></div><div>false-alarm weeks<b style="color:'+(fa>4?'var(--fail)':'var(--ink)')+'">'+fa+'</b></div><div>first alert after first bad week<b>'+lag+'</b></div>';
+  }
+  deck.querySelectorAll('.dsim').forEach(function(p){ dsimDraw(p); p.querySelector('.dz').addEventListener('input',function(){ dsimDraw(p); }); });
+  /* log chooser */
+  var LG=[['versions and uptime',30,3,0,1],['reboots and errors',20,3,0,1],['counts per command word',60,4,1,1],['"didn’t understand" count',10,5,0,1],['confidence histogram',40,5,0,1],['background loudness summary',16,4,1,1],['time of every command',2000,3,4,0],['audio of failures (opt-in)',160000,5,5,0],['raw audio, all day',2764800000,5,5,0]];
+  function fmtB(b){ return b>=1e9?(b/1e9).toFixed(1)+' GB':(b>=1e6?(b/1e6).toFixed(1)+' MB':(b>=1e3?(b/1e3).toFixed(1)+' KB':b+' B')); }
+  function logDraw(p){
+    var on=(p.dataset.on||'0,1,2,3,4,5').split(',').filter(Boolean).map(Number), by=0, u=0, r=0;
+    on.forEach(function(k){ by+=LG[k][1]; u+=LG[k][2]; r+=LG[k][3]; });
+    var umax=LG.reduce(function(a,b){return a+b[2];},0), rmax=LG.reduce(function(a,b){return a+b[3];},0);
+    p.querySelector('.lgu').style.width=(u/umax*100)+'%'; p.querySelector('.lguv').textContent=u+' of '+umax;
+    p.querySelector('.lgp').style.width=(r/rmax*100)+'%'; p.querySelector('.lgpv').textContent=r+' of '+rmax;
+    p.querySelector('.lgb').innerHTML='per device per day: <b>'+fmtB(by)+'</b> · 1,000 devices for a month: <b>'+fmtB(by*1000*30)+'</b>';
+    var v=p.querySelector('.cverdict');
+    if(r===0){ v.style.color='var(--ok)'; v.textContent= u>=15? 'Strong support data, nothing personal leaves the device.' : 'Safe, but you will be guessing when something goes wrong.'; }
+    else if(r<=2){ v.style.color='var(--ok)'; v.textContent='Low risk: summaries only. Say so in the privacy note.'; }
+    else if(r<=5){ v.style.color='var(--amber)'; v.textContent='Reveals routines or content. Needs a clear reason, consent and a deletion date.'; }
+    else { v.style.color='var(--fail)'; v.textContent='Audio leaves the device: explicit opt-in, short retention, and ask whether a counter would do instead.'; }
+    p.querySelectorAll('.logbtns button').forEach(function(b){ b.classList.toggle('on',on.indexOf(+b.dataset.k)>=0); });
+  }
+  deck.querySelectorAll('.logp').forEach(function(p){ p.querySelector('.logbtns').innerHTML=LG.map(function(l,k){return '<button data-k="'+k+'">'+l[0]+'</button>';}).join(''); logDraw(p); });
+  /* support cost */
+  var SU=[100,1000,10000,50000,100000];
+  function inrS(v){ return v>=1e7? '₹'+(v/1e7).toFixed(v>=1e8?0:1)+' cr' : '₹'+(v/1e5).toFixed(v>=1e6?0:1)+' L'; }
+  function scDraw(p){
+    var u=SU[+p.querySelector('.sc-u').value], y=+p.querySelector('.sc-y').value, c=+p.querySelector('.sc-c').value, r=+p.querySelector('.sc-r').value;
+    p.querySelector('.sc-uv').textContent=u.toLocaleString('en-IN'); p.querySelector('.sc-yv').textContent=y; p.querySelector('.sc-cv').textContent='₹'+c; p.querySelector('.sc-rv').textContent=r;
+    var parts=[['build',2000000,'#23408f'],['cloud',u*c*12*y,'#b06a12'],['support questions',u/100*12*y*300,'#a8231f'],['retraining',r*y*200000,'#146b5c']];
+    var tot=parts.reduce(function(a,b){return a+b[1];},0), after=tot-2000000, o='', yy=30;
+    parts.forEach(function(q){ var w=q[1]/tot*480; o+='<text x="0" y="'+(yy+26)+'" font-size="16" fill="#15171b">'+q[0]+'</text><rect x="180" y="'+yy+'" width="'+Math.max(w,2)+'" height="40" rx="5" fill="'+q[2]+'" opacity=".85"/><text x="'+(186+Math.max(w,2))+'" y="'+(yy+26)+'" font-size="15" fill="'+q[2]+'" font-weight="700">'+inrS(q[1])+'</text>'; yy+=62; });
+    o+='<line x1="0" y1="'+(yy+4)+'" x2="700" y2="'+(yy+4)+'" stroke="#c6c3ba"/><text x="0" y="'+(yy+40)+'" font-size="18" font-weight="700" fill="#15171b">total '+inrS(tot)+' · '+'₹'+Math.round(tot/u).toLocaleString('en-IN')+' per device</text>';
+    p.parentNode.querySelector('.scsvg').innerHTML=o;
+    var v=p.querySelector('.cverdict'), pct=after/tot*100; v.style.color= pct>50?'var(--fail)':'var(--ok)';
+    v.textContent=Math.round(pct)+'% of the lifetime cost comes after launch.';
+  }
+  deck.querySelectorAll('.scost').forEach(function(p){ scDraw(p); p.querySelectorAll('input').forEach(function(x){ x.addEventListener('input',function(){ scDraw(p); }); }); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.devs button'); if(b){ b.blur(); b.classList.toggle('on'); dsimDraw(b.closest('.dsim')); return; }
+    b=e.target.closest('.logbtns button'); if(b){ b.blur(); var p=b.closest('.logp'), on=(p.dataset.on||'0,1,2,3,4,5').split(',').filter(Boolean), ix=on.indexOf(b.dataset.k); if(ix>=0) on.splice(ix,1); else on.push(b.dataset.k); p.dataset.on=on.length?on.join(','):','; logDraw(p); return; }
+  });
+
+  var tmr=null;
+  function tset(el,secs){ el.dataset.left=secs; var m=Math.floor(secs/60), q=secs%60;
+    el.querySelector('.tdisp').textContent=String(m).padStart(2,'0')+':'+String(q).padStart(2,'0');
+    el.classList.toggle('done',secs<=0); }
+  deck.querySelectorAll('.timer').forEach(function(el){ tset(el,+el.dataset.secs); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.timer button'); if(!b) return;
+    var el=b.closest('.timer'), go=el.querySelector('button[data-a="go"]'); b.blur();
+    if(b.dataset.a==='reset'){ clearInterval(tmr); tmr=null; go.textContent='start'; tset(el,+el.dataset.secs); return; }
+    if(tmr){ clearInterval(tmr); tmr=null; go.textContent='start'; return; }
+    go.textContent='pause';
+    tmr=setInterval(function(){ var l=+el.dataset.left-1; tset(el,Math.max(l,0)); if(l<=0){ clearInterval(tmr); tmr=null; go.textContent='start'; } },1000);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 43 · Evaluating Edge AI Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --letterbox:#e6e4de; --stage:#faf9f6; --card:#ffffff;
+  --ink:#15171b; --body:#4b5057; --soft:#8b9096;
+  --rule:#e2e0d9; --rule2:#c6c3ba;
+  --accent:#23408f; --accent-soft:#eaeef7;
+  --fail:#a8231f; --fail-soft:#fbeeed;
+  --ok:#146b5c; --ok-soft:#e6f1ee;
+  --amber:#b06a12; --amber-soft:#fbf0dc;
+  --display:'Fraunces',Georgia,serif;
+  --sans:'Source Sans 3',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--letterbox);font-family:var(--sans);color:var(--body);-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;top:50%;left:50%;width:1600px;height:900px;transform-origin:50% 50%;
+  background:var(--stage);box-shadow:0 24px 70px rgba(20,22,28,.16);overflow:hidden}
+.slide{position:absolute;inset:0;padding:60px 84px 92px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex;animation:rise .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.eyebrow{position:absolute;top:28px;left:84px;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);z-index:5}
+.eyebrow b{color:var(--accent);font-weight:400}
+.act{position:absolute;top:28px;right:84px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rule2);z-index:5}
+#rail{position:absolute;left:84px;right:84px;bottom:32px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:5}
+#rail i{flex:1;height:3px;background:var(--rule);border-radius:2px;transition:.22s}
+#rail i.done{background:var(--rule2)} #rail i.here{background:var(--accent);height:10px}
+#count{position:absolute;right:84px;bottom:54px;font-family:var(--mono);font-size:13px;color:var(--soft);z-index:5}
+#help{position:absolute;left:84px;bottom:54px;font-family:var(--mono);font-size:12px;color:#adb1b6;letter-spacing:.08em;z-index:5}
+
+.kicker{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:78px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+h2{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.015em;color:var(--ink);margin-bottom:18px}
+p{font-size:23px;line-height:1.45;max-width:36ch}
+p+p{margin-top:12px}
+.big{font-size:29px;line-height:1.32;color:var(--ink);font-weight:300;max-width:30ch}
+.small{font-size:18px;line-height:1.5;color:var(--soft);max-width:62ch}
+strong{color:var(--ink);font-weight:700} em{font-style:italic;color:var(--ink)}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink)}
+code{font-family:var(--mono);font-size:.87em;color:var(--accent);background:var(--accent-soft);padding:.05em .3em;border-radius:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.stack>*+*{margin-top:12px}
+.center{text-align:center;align-items:center}
+.center p,.center .big{margin-left:auto;margin-right:auto}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:18px 20px}
+.panel .lab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:10px}
+.panel p{max-width:none}
+
+.rem{background:var(--card);border:1px solid var(--rule2);border-left:4px solid var(--accent);
+  border-radius:9px;padding:14px 18px;margin-top:14px}
+.rem .h{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rem ul{list-style:none}
+.rem li{font-size:18.5px;line-height:1.42;color:var(--ink);padding:4px 0 4px 18px;position:relative}
+.rem li::before{content:'';position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--rule2)}
+.rem.red{border-left-color:var(--fail)} .rem.red .h{color:var(--fail)}
+.rem.green{border-left-color:var(--ok)} .rem.green .h{color:var(--ok)}
+
+.big-n{font-family:var(--display);font-size:60px;font-weight:600;color:var(--accent);line-height:1}
+.big-n.red{color:var(--fail)} .big-n.green{color:var(--ok)}
+.nlab{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.ngrid{display:grid;gap:20px;text-align:center}
+.ngrid .cellx{border-top:2px solid var(--rule2);padding-top:14px}
+
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+table.dt th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:12px 22px;border-bottom:1px solid var(--rule);text-align:right}
+table.dt td{padding:10px 22px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt tr:last-child td{border-bottom:none}
+/* text tables (added for this deck, same palette) */
+table.dt.txt th,table.dt.txt td{text-align:left}
+table.dt.txt td{font-family:var(--sans);font-size:18px;color:var(--body);padding:8px 20px}
+table.dt.txt td:first-child{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.eq{font-family:var(--mono);font-size:26px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 22px;display:inline-block}
+.eq .v{color:var(--accent);font-weight:700}
+
+/* video hook (added for this deck) */
+.vid{width:1088px;height:612px;border:0;border-radius:11px;background:#14181f;box-shadow:0 18px 40px rgba(20,22,28,.22);display:block}
+.vidwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.vidcap{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.vidcap a{color:var(--accent);text-decoration:none}
+
+/* term card (added) */
+.term-card{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.term-card .word{font-family:var(--display);font-size:56px;font-weight:600;color:var(--accent);line-height:1.05;letter-spacing:-.015em}
+.term-card .word small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin-top:12px;font-weight:400}
+
+/* chips for sorting (added) */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:7px 16px}
+.chip.dev{border-color:var(--ok);background:var(--ok-soft)}
+.chip.cld{border-color:var(--accent);background:var(--accent-soft)}
+.chip.mix{border-color:var(--amber);background:var(--amber-soft)}
+
+/* class 6 */
+pre{background:#14181f;border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;color:#d9dee6;box-shadow:0 10px 24px rgba(20,22,28,.18);overflow:hidden}
+pre .c{color:#7f8896} pre .k{color:#ff96a2} pre .s{color:#ffd47e} pre .f{color:#84d8ea}
+.river{position:relative;overflow:hidden;height:120px;border-radius:8px;background:#f2f1ec}
+.river .rv{position:absolute;left:0;top:0;animation:flow 9s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1680px)}}
+.river .now{position:absolute;right:40px;top:0;bottom:0;border-left:3px solid var(--fail);padding-left:8px;font-family:var(--mono);font-size:13px;color:var(--fail)}
+.rmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--soft);margin-top:6px}
+.calc{padding:20px 26px}
+.crow{display:grid;grid-template-columns:110px 1fr;align-items:center;padding:8px 0}
+.cl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.cb{display:flex;gap:8px;flex-wrap:wrap}
+.cb button,.rbtns button{height:42px;padding:0 18px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer}
+.cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.cformula{font-family:var(--mono);font-size:22px;color:var(--ink);background:var(--stage);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0}
+.cformula b{color:var(--accent)}
+.cbar{display:grid;grid-template-columns:200px 1fr 120px;align-items:center;gap:14px;margin-top:10px}
+.cbl{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.ctrack{height:26px;border-radius:6px;background:var(--rule);overflow:hidden}
+.cfill{height:100%;width:0;background:var(--ok);transition:width .35s ease}
+.cfill.over{background:var(--fail)}
+.cpct{font-family:var(--mono);font-size:16px;color:var(--ink);text-align:right}
+.cverdict{font-size:24px;font-weight:600;color:var(--ink);margin-top:16px}
+.rbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.rbtns button[data-r="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* class 3 */
+.rhead,.rrow{display:grid;grid-template-columns:170px 1fr 44px 1fr 44px 300px;align-items:center;gap:0}
+.rhead span{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:0 0 8px 4px}
+.rrow{margin-top:12px}
+.rlab{font-family:var(--mono);font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.1em}
+.rc{background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:12px 22px;font-size:20px;color:var(--ink);text-align:center}
+.rc.rr{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-family:var(--mono);font-weight:700}
+.rarr{text-align:center;font-size:26px;color:var(--soft)}
+.siggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sigp{padding:14px 18px}
+.sigp svg{display:block;width:100%;height:auto}
+.sigp .rate{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.tile .tk{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tile .tp{font-size:21px;color:var(--ink);font-weight:600;line-height:1.25;margin-top:8px;min-height:52px}
+.tile .ts{font-size:15px;color:var(--body);margin-top:6px}
+.tile .tl{display:flex;gap:6px;margin-top:12px}
+.bl{width:30px;height:30px;border-radius:7px;border:1px solid var(--rule2);font-family:var(--mono);font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--rule2)}
+.bl.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.ucard{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ucard .un{font-family:var(--display);font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.ucard .ut{font-size:20px;font-weight:600;color:var(--ink);margin-top:8px;line-height:1.25}
+.ucard .ud{font-size:16px;color:var(--body);margin-top:6px;line-height:1.35}
+.timer{display:flex;align-items:center;gap:18px;padding:12px 18px}
+.timer .tdisp{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--ink);min-width:150px}
+.timer.done .tdisp{color:var(--fail)}
+.timer button{height:38px;padding:0 16px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--ink);cursor:pointer;margin-left:6px}
+.timer button[data-a="go"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.wbox{border:2px dashed var(--rule2);border-radius:12px;padding:18px;min-height:300px;background:var(--stage)}
+.wbox .wk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.wbox .wq{font-size:18px;color:var(--soft);margin-top:10px;font-style:italic}
+.wbox.filled{border:1px solid var(--ok);border-top:5px solid var(--ok);background:var(--card)}
+.wbox.filled .wk{color:var(--ok)}
+.wbox.filled.blue{border-color:var(--accent)} .wbox.filled.blue .wk{color:var(--accent)}
+.wbox .wa{font-size:21px;color:var(--ink);margin-top:12px;line-height:1.35}
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ntile{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ntile .nb{font-family:var(--display);font-size:40px;font-weight:600;color:var(--accent);line-height:1.05}
+.ntile .nk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:8px}
+.ntile .ns{font-size:15px;color:var(--soft);margin-top:4px}
+
+/* class 43 */
+.num{font-family:var(--mono);font-size:18px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.casc .crow{margin-bottom:2px}
+.mpbtns button{text-align:left;height:48px;font-size:18px}
+.mpbtns button.on,.cbbtns button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.mpout .mr{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:19px}
+.mpout .mr span{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);padding-top:4px}
+.cbd{padding:14px 22px}
+.cbinfo{font-size:20px;margin-top:4px}
+svg text{font-family:'JetBrains Mono',monospace}
+.frag{opacity:0;transition:opacity .28s ease}
+.frag.shown{opacity:1}
+.cue{position:absolute;left:84px;right:84px;bottom:78px;display:none;padding:11px 15px;border-left:4px solid var(--fail);
+  background:var(--fail-soft);color:#8a2420;font-size:17px;line-height:1.4;font-style:italic;z-index:6}
+body.cues .cue{display:block}
+
+#jump{position:absolute;inset:0;z-index:20;background:rgba(250,249,246,.985);display:none;padding:52px 84px}
+#jump.open{display:block}
+#jump h4{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:14px;font-weight:400}
+#jump ol{list-style:none;columns:2;column-gap:60px}
+#jump li{padding:5px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:17px;color:var(--body);display:flex;gap:14px;break-inside:avoid}
+#jump li:hover{color:var(--accent)} #jump li span{font-family:var(--mono);font-size:.72em;color:var(--soft);width:36px}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.frag{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="eyebrow">Edge AI &nbsp;·&nbsp; <b>Class 43</b></div>
+  <div class="act" id="actlab"></div>
+  <div id="deck"></div>
+  <div id="rail"></div>
+  <div id="count"></div>
+  <div id="help">← → &nbsp;·&nbsp; o index &nbsp;·&nbsp; n notes &nbsp;·&nbsp; f full</div>
+  <div id="jump"><h4>Class 43 · running order</h4><ol id="jumplist"></ol></div>
+</div>
+
+<template id="slides">
+<!-- 01 -->
+<section class="slide" data-t="Title" data-act="opening">
+  <div>
+    <div class="kicker">class 43 · unit V · evaluating edge AI systems</div>
+    <h1>Every part passed.<br>Does the system work?</h1>
+    <p class="big" style="margin-top:26px;max-width:46ch">Class 31 gave us the measuring tools. Today: the ways to evaluate a whole system, a catalogue of metrics by layer, and how to pick the three numbers your demo will stand on.</p>
+  </div>
+  <div class="cue">Theory runs to slide 13; the lab is one block at the end (slides 14 to 16). INMP441 wiring as in Class 19 (SCK 15, WS 16, SD 17). The lab's printout is exactly what the project's "cost breakdown per stage" mark asks for, so teams should keep their numbers.</div>
+</section>
+
+<!-- 02 -->
+<section class="slide" data-t="Recall" data-act="opening">
+  <div>
+    <div class="kicker">last class's exit ticket</div>
+    <h2>One way your project could quietly get worse, and the signal that tells you.</h2>
+    <table class="dt txt" style="width:100%;max-width:1250px">
+      <tr><th style="width:34%">quietly gets worse</th><th>the signal</th></tr>
+      <tr class="frag"><td>the room gets noisier (a new fan, monsoon rain)</td><td>more retries per command; average wake confidence drifting down</td></tr>
+      <tr class="frag"><td>new users with different voices</td><td>misses concentrated on certain users or times of day</td></tr>
+      <tr class="frag"><td>a firmware or model update</td><td>task success before vs after, on devices updated first</td></tr>
+      <tr class="frag"><td>the language model service changes or slows</td><td>end-to-end time to reply; share of commands answered by the offline table</td></tr>
+    </table>
+    <p class="frag" style="margin-top:16px;max-width:72ch">Every one of those signals is a <strong>metric</strong>. Today: which metrics, measured how.</p>
+  </div>
+  <div class="cue">Take answers from the class first. The point to land: you can only notice getting worse if you measured what "good" was.</div>
+</section>
+
+<!-- 03 -->
+<section class="slide" data-t="Every part passed" data-act="the hook">
+  <div>
+    <div class="kicker">the hook · one voice command, four stages</div>
+    <h2>Each stage passes its own test. One command in five still fails.</h2>
+    <svg viewBox="0 0 1380 400" width="100%" height="400"><g class="frag"><text x="0" y="50" font-size="18" font-weight="700" fill="#15171b">voice detector</text><text x="0" y="72" font-size="14" fill="#8b9096">catches speech</text><rect x="260" y="30" width="873" height="40" rx="6" fill="#146b5c" opacity=".85"/><text x="1145" y="58" font-size="20" font-weight="700" fill="#146b5c">97%</text></g><g class="frag"><text x="0" y="120" font-size="18" font-weight="700" fill="#15171b">wake model</text><text x="0" y="142" font-size="14" fill="#8b9096">hears the wake word</text><rect x="260" y="100" width="837" height="40" rx="6" fill="#146b5c" opacity=".85"/><text x="1109" y="128" font-size="20" font-weight="700" fill="#146b5c">93%</text></g><g class="frag"><text x="0" y="190" font-size="18" font-weight="700" fill="#15171b">slot model</text><text x="0" y="212" font-size="14" fill="#8b9096">gets the word right</text><rect x="260" y="170" width="828" height="40" rx="6" fill="#146b5c" opacity=".85"/><text x="1100" y="198" font-size="20" font-weight="700" fill="#146b5c">92%</text></g><g class="frag"><text x="0" y="260" font-size="18" font-weight="700" fill="#15171b">language step</text><text x="0" y="282" font-size="14" fill="#8b9096">picks the right action</text><rect x="260" y="240" width="855" height="40" rx="6" fill="#146b5c" opacity=".85"/><text x="1127" y="268" font-size="20" font-weight="700" fill="#146b5c">95%</text></g><g class="frag"><line x1="0" y1="304" x2="1300" y2="304" stroke="#c6c3ba"/><text x="0" y="344" font-size="18" font-weight="700" fill="#a8231f">the whole system</text><text x="0" y="366" font-size="14" fill="#8b9096">all four must succeed</text><rect x="260" y="324" width="710" height="40" rx="6" fill="#a8231f" opacity=".85"/><text x="982" y="352" font-size="20" font-weight="700" fill="#a8231f">79%</text></g></svg>
+  </div>
+  <div class="cue">Illustrative stage figures. 0.97 × 0.93 × 0.92 × 0.95 ≈ 0.79: about one command in five fails end to end, although no stage scores below 92%. Ask before the last reveal: guess the system's success rate. Most students guess around 90%.</div>
+</section>
+
+<!-- 04 -->
+<section class="slide" data-t="Five ways to evaluate" data-act="ways to evaluate">
+  <div>
+    <h2>Five choices decide what an evaluation can and cannot tell you.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:26%">choice</th><th style="width:37%">one end</th><th>the other end</th></tr>
+      <tr class="frag"><td>what you test</td><td>each component alone</td><td>the integrated system, start to finish</td></tr>
+      <tr class="frag"><td>what data</td><td>simulated: recorded clips, added noise</td><td>real: live people, live rooms</td></tr>
+      <tr class="frag"><td>where</td><td>the lab bench</td><td>the field: the kitchen, the ward, the farm</td></tr>
+      <tr class="frag"><td>how long</td><td>a short test: minutes</td><td>a soak test: hours or days, left running</td></tr>
+      <tr class="frag"><td>what kind of answer</td><td>numbers: rates, times, bytes</td><td>people: what users do, say and give up on</td></tr>
+    </table>
+    <p class="frag" style="margin-top:16px;max-width:76ch">You need both ends of most rows. The left end is cheap and repeatable; the right end is where the product actually lives.</p>
+  </div>
+  <div class="cue">Class 31 sat mostly at the left end: per-component metrics on test sets and timing on the bench. This class moves right.</div>
+</section>
+
+<!-- 05 -->
+<section class="slide" data-t="Errors compound" data-act="ways to evaluate">
+  <div>
+    <div class="kicker">try it live · component scores into system success</div>
+    <h2>In a cascade, success multiplies. So do the failures.</h2>
+    <div class="panel calc casc">
+      <div class="crow" style="grid-template-columns:260px 1fr 90px;gap:16px"><span class="cl">voice detector recall</span><input type="range" class="c0" min="80" max="100" step="1" value="97"><span class="num c0v"></span></div>
+      <div class="crow" style="grid-template-columns:260px 1fr 90px;gap:16px"><span class="cl">wake model recall</span><input type="range" class="c1" min="80" max="100" step="1" value="93"><span class="num c1v"></span></div>
+      <div class="crow" style="grid-template-columns:260px 1fr 90px;gap:16px"><span class="cl">slot model accuracy</span><input type="range" class="c2" min="70" max="100" step="1" value="92"><span class="num c2v"></span></div>
+      <div class="crow" style="grid-template-columns:260px 1fr 90px;gap:16px"><span class="cl">language step success</span><input type="range" class="c3" min="80" max="100" step="1" value="95"><span class="num c3v"></span></div>
+      <div class="crow" style="grid-template-columns:260px 1fr 90px;gap:16px"><span class="cl">commands per day</span><input type="range" class="cn" min="5" max="200" step="5" value="40"><span class="num cnv"></span></div>
+      <svg viewBox="0 0 1300 90" width="100%" class="cascsvg"></svg>
+      <div class="cverdict"></div>
+    </div>
+  </div>
+  <div class="cue">Drag the weakest stage up by 5 points, then the strongest. Improving the weakest link moves the system most. This is why the project marks a demo of the whole pipeline, not the accuracy of one model. The model assumes failures are independent, which is a simplification: in real rooms they often fail together (noise hurts every stage at once).</div>
+</section>
+
+<!-- 06 -->
+<section class="slide" data-t="Simulated, lab, field" data-act="ways to evaluate">
+  <div>
+    <h2>Each place to test catches different problems.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard frag"><div class="un">simulated</div><div class="ut">recorded clips + added noise</div><div class="ud">Catches: model mistakes, threshold choices. Cheap, repeatable, runs every night. Misses: the real room, the real user, the real board.</div></div>
+      <div class="ucard frag"><div class="un">lab</div><div class="ut">real board, real voices, on the bench</div><div class="ud">Catches: timing, memory, microphone placement, wiring. Misses: the kitchen's echo, the user who mumbles, the power cut.</div></div>
+      <div class="ucard frag"><div class="un">field</div><div class="ut">where it will live, with real users</div><div class="ud">Catches: everything the others missed. Slow, expensive, hard to repeat. Do it last, but do it.</div></div>
+    </div>
+    <p class="frag" style="margin-top:20px;max-width:76ch">Move a test left whenever you can make it repeatable: a field failure becomes a recorded clip in tomorrow's simulated set.</p>
+  </div>
+  <div class="cue">For the project: simulated = the team's recorded test set; lab = the board on the bench in the classroom; field = the demo setting at the exhibition, or a team member's home for an evening.</div>
+</section>
+
+<!-- 07 -->
+<section class="slide" data-t="Leave it running" data-act="ways to evaluate">
+  <div>
+    <h2>A soak test: leave it running for a day and see what a short test cannot.</h2>
+    <svg viewBox="0 0 1300 360" width="100%" height="360"><text x="120" y="18" font-size="15" fill="#23408f" font-weight="700">free heap, KB · leaking about 1.6 KB an hour</text><text x="110" y="155" font-size="12" fill="#8b9096" text-anchor="end">160</text><line x1="120" y1="150" x2="1270" y2="150" stroke="#e2e0d9"/><text x="110" y="95" font-size="12" fill="#8b9096" text-anchor="end">190</text><line x1="120" y1="90" x2="1270" y2="90" stroke="#e2e0d9"/><text x="110" y="35" font-size="12" fill="#8b9096" text-anchor="end">220</text><line x1="120" y1="30" x2="1270" y2="30" stroke="#e2e0d9"/><polyline points="120.0,49.0 144.0,49.7 167.9,50.8 191.9,51.3 215.8,54.5 239.8,54.6 263.8,63.4 287.7,61.5 311.7,59.3 335.6,63.2 359.6,62.8 383.5,70.7 407.5,69.4 431.5,72.8 455.4,72.0 479.4,73.4 503.3,79.5 527.3,79.5 551.2,80.6 575.2,77.1 599.2,79.9 623.1,86.3 647.1,82.8 671.0,89.7 695.0,87.5 719.0,93.0 742.9,95.6 766.9,90.2 790.8,97.1 814.8,98.7 838.8,94.1 862.7,96.6 886.7,102.9 910.6,99.1 934.6,104.1 958.5,104.6 982.5,110.0 1006.5,105.7 1030.4,109.3 1054.4,108.7 1078.3,110.9 1102.3,117.2 1126.2,118.3 1150.2,121.5 1174.2,123.2 1198.1,125.5 1222.1,125.2 1246.0,124.4 1270.0,130.8" fill="none" stroke="#23408f" stroke-width="3"/><g class="frag"><rect x="120" y="0" width="24" height="160" fill="#b06a12" opacity=".15"/><text x="152" y="138" font-size="14" fill="#b06a12" font-weight="700">← a 30-minute test sees only this</text></g><g class="frag"><text x="120" y="208" font-size="15" fill="#a8231f" font-weight="700">false wake-ups per hour</text><rect x="124" y="310" width="40" height="20" fill="#a8231f" opacity=".8"/><rect x="172" y="238" width="40" height="92" fill="#a8231f" opacity=".8"/><rect x="220" y="224" width="40" height="106" fill="#a8231f" opacity=".8"/><rect x="268" y="233" width="40" height="97" fill="#a8231f" opacity=".8"/><rect x="316" y="239" width="40" height="91" fill="#a8231f" opacity=".8"/><rect x="364" y="235" width="40" height="95" fill="#a8231f" opacity=".8"/><rect x="412" y="308" width="40" height="22" fill="#a8231f" opacity=".8"/><rect x="459" y="306" width="40" height="24" fill="#a8231f" opacity=".8"/><rect x="507" y="322" width="40" height="8" fill="#a8231f" opacity=".8"/><rect x="555" y="307" width="40" height="23" fill="#a8231f" opacity=".8"/><rect x="603" y="315" width="40" height="15" fill="#a8231f" opacity=".8"/><rect x="651" y="311" width="40" height="19" fill="#a8231f" opacity=".8"/><rect x="699" y="322" width="40" height="8" fill="#a8231f" opacity=".8"/><rect x="747" y="322" width="40" height="8" fill="#a8231f" opacity=".8"/><rect x="795" y="319" width="40" height="11" fill="#a8231f" opacity=".8"/><rect x="843" y="304" width="40" height="26" fill="#a8231f" opacity=".8"/><rect x="891" y="319" width="40" height="11" fill="#a8231f" opacity=".8"/><rect x="939" y="308" width="40" height="22" fill="#a8231f" opacity=".8"/><rect x="986" y="305" width="40" height="25" fill="#a8231f" opacity=".8"/><rect x="1034" y="305" width="40" height="25" fill="#a8231f" opacity=".8"/><rect x="1082" y="316" width="40" height="14" fill="#a8231f" opacity=".8"/><rect x="1130" y="316" width="40" height="14" fill="#a8231f" opacity=".8"/><rect x="1178" y="312" width="40" height="18" fill="#a8231f" opacity=".8"/><rect x="1226" y="308" width="40" height="22" fill="#a8231f" opacity=".8"/><text x="422" y="262" font-size="14" fill="#a8231f" font-weight="700">← 1–6 am: the ceiling fan</text></g><text x="120" y="352" font-size="12" fill="#8b9096" text-anchor="middle">00:00</text><text x="408" y="352" font-size="12" fill="#8b9096" text-anchor="middle">06:00</text><text x="695" y="352" font-size="12" fill="#8b9096" text-anchor="middle">12:00</text><text x="982" y="352" font-size="12" fill="#8b9096" text-anchor="middle">18:00</text><text x="1270" y="352" font-size="12" fill="#8b9096" text-anchor="middle">24:00</text></svg>
+  </div>
+  <div class="cue">Synthetic 24-hour run. Two classic soak-test finds: a slow memory leak (the board would crash after about five days) and false alarms that only happen at night when a fan runs. Neither shows up in a 30-minute bench test. For the project: log free heap and every wake event with a timestamp over Serial overnight once before the demo.</div>
+</section>
+
+<!-- 08 -->
+<section class="slide" data-t="Watch people use it" data-act="ways to evaluate">
+  <div>
+    <h2>Numbers say how often it fails. People show you why.</h2>
+    <div class="split" style="gap:26px">
+      <div class="panel frag"><span class="lab" style="color:var(--accent)">a small user study</span><p style="font-size:21px">Five people, each given the same five tasks ("turn on the fan", "set the timer for 10 minutes"). Watch, do not help. Ask them to think aloud.</p><p class="small">Five users already find most of the big problems; more users mostly repeat them.</p></div>
+      <div class="panel frag"><span class="lab" style="color:var(--ok)">what to record</span><p style="font-size:21px">Did they finish? How long did it take? How many retries? Where did they hesitate, and what did they say?</p><p class="small">Then a short questionnaire: was it easy, would they use it.</p></div>
+    </div>
+    <p class="frag" style="margin-top:18px;max-width:76ch">The usual surprise: people do not say the words you trained on. "Fan on", "switch on the fan", "pankha chalao".</p>
+  </div>
+  <div class="cue">"About five users find most problems" is Nielsen's widely used rule of thumb for usability testing, a heuristic, not a law. A standard questionnaire such as the System Usability Scale (SUS) can be named. Responsible AI from Class 26 applies here too: tell participants what is recorded and get their consent.</div>
+</section>
+
+<!-- 09 -->
+<section class="slide" data-t="A catalogue of metrics" data-act="useful metrics">
+  <div>
+    <h2>Useful metrics, layer by layer.</h2>
+    <table class="dt txt" style="width:100%;font-size:18px">
+      <tr><th style="width:18%">layer</th><th style="width:44%">metrics</th><th>answers</th></tr>
+      <tr class="frag"><td>algorithmic</td><td>accuracy, precision, recall, F1, false accepts per hour, false reject rate, mean average precision (for detectors)</td><td>does the model get it right? (Class 31)</td></tr>
+      <tr class="frag"><td>computational</td><td>latency p50 / p95 / worst, throughput, peak SRAM, flash, energy per inference, duty cycle</td><td>does it fit, and keep up?</td></tr>
+      <tr class="frag"><td>system</td><td>end-to-end task success, time to complete a command, availability, share of commands handled offline</td><td>does the product do its job?</td></tr>
+      <tr class="frag"><td>cost</td><td>per stage (time, memory, energy, bytes), per unit (parts), per inference (cloud calls)</td><td>what does each part cost?</td></tr>
+      <tr class="frag"><td>user</td><td>retries per command, time on task, satisfaction score, give-ups</td><td>would anyone keep using it?</td></tr>
+    </table>
+  </div>
+  <div class="cue">Mean average precision (mAP) is the standard summary for object detectors; named only, since the projects are audio. Duty cycle from Class 18. "Availability": the share of time the system can respond at all, which drops when Wi-Fi or the language model is down unless there is an offline path.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="Pick metrics from goals" data-act="useful metrics">
+  <div>
+    <div class="kicker">try it live · tick the design goals that matter for your product</div>
+    <h2>Start from the design goals, not from the metrics you happen to have.</h2>
+    <div class="panel mpick split" style="grid-template-columns:.8fr 1.2fr;gap:24px;align-items:start">
+      <div class="cb mpbtns" style="flex-direction:column;align-items:stretch"></div>
+      <div class="mpout"></div>
+    </div>
+  </div>
+  <div class="cue">The design goals are the ones set when scoping the solution (Class 38). Each goal suggests one or two metrics and a way to measure them; ticking many goals shows how the list grows, which is the argument for picking only the few that matter most.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="Cost per stage" data-act="useful metrics">
+  <div>
+    <div class="kicker">try it live · the course project's pipeline, one command</div>
+    <h2>Break the cost down by stage. The biggest bar is where to work next.</h2>
+    <div class="panel cbd">
+      <div class="cb cbbtns"><button data-m="0" class="sel">time</button><button data-m="1">memory</button><button data-m="2">energy</button></div>
+      <svg viewBox="0 0 1300 400" width="100%" class="cbsvg"></svg>
+      <div class="cbinfo"></div>
+    </div>
+  </div>
+  <div class="cue">Illustrative figures for one command through the project pipeline; the lab measures the real ones for the board-side stages. Grey stages run off the board (the language model on a laptop or in the cloud): their time counts for the user, but the board just waits. The project's 10-mark cost breakdown is this chart, with your own numbers.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-t="Three numbers, honestly" data-act="useful metrics">
+  <div>
+    <h2>Report a few numbers, each with a target, a method and its conditions.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:26%">metric</th><th style="width:14%">target</th><th style="width:14%">measured</th><th>how, and under what conditions</th></tr>
+      <tr class="frag"><td>end-to-end task success</td><td>≥ 85%</td><td>81%</td><td>5 users × 10 commands, kitchen with the tap running</td></tr>
+      <tr class="frag"><td>false wake-ups</td><td>≤ 1 per hour</td><td>0.6 per hour</td><td>8-hour overnight soak, ceiling fan on</td></tr>
+      <tr class="frag"><td>command to action</td><td>≤ 1.5 s (p95)</td><td>1.2 s</td><td>200 commands, laptop language model, lab Wi-Fi</td></tr>
+    </table>
+    <div class="ntiles frag" style="grid-template-columns:repeat(3,1fr);margin-top:18px">
+      <div class="ntile"><div class="nb" style="font-size:26px">say how many</div><div class="ns">81% of 50 tries is not 81% of 5,000</div></div>
+      <div class="ntile"><div class="nb" style="font-size:26px">say where</div><div class="ns">a quiet lab number is not a kitchen number</div></div>
+      <div class="ntile"><div class="nb" style="font-size:26px">report misses too</div><div class="ns">a missed target, explained, beats a vague success</div></div>
+    </div>
+  </div>
+  <div class="cue">An illustrative Bell-team report: invented numbers. Note the first row misses its target and is still reported. With 50 tries, 81% could easily be anywhere from about 70% to 90%; say so rather than pretending to precision.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-t="Evaluation plan" data-act="closing theory">
+  <div>
+    <div class="kicker">putting it together · for your project</div>
+    <h2>A one-page evaluation plan before the demo.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ucard frag"><div class="un">1</div><div class="ut">components</div><div class="ud">each model on your recorded test set (Class 31's metrics)</div></div>
+      <div class="ucard frag"><div class="un">2</div><div class="ut">cost per stage</div><div class="ud">time, memory and energy on the board: today's lab</div></div>
+      <div class="ucard frag"><div class="un">3</div><div class="ut">system</div><div class="ud">end-to-end success and time, with and without the network</div></div>
+      <div class="ucard frag"><div class="un">4</div><div class="ut">people and time</div><div class="ud">a five-person study, and one overnight soak</div></div>
+    </div>
+    <p class="frag" style="margin-top:20px;max-width:76ch">Then choose the three numbers the demo will stand on. That is the exit ticket.</p>
+  </div>
+  <div class="cue">End of theory. Boards out; the lab produces item 2 directly.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-t="Lab: cost per stage" data-act="lab">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+      <div><div class="kicker">lab · teams of four · board + INMP441</div><h2 style="margin-bottom:6px">Put a stopwatch on every stage of a pipeline.</h2></div>
+      <div class="panel timer" data-secs="1500"><span class="tdisp">25:00</span><span class="tb"><button data-a="go">start</button><button data-a="reset">reset</button></span></div>
+    </div>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard"><div class="un">A</div><div class="ut">measure</div><div class="ud">Run the mock pipeline for 200 frames, silent and then talking. Copy the cost table.</div></div>
+      <div class="ucard"><div class="un">B</div><div class="ut">find the biggest bar</div><div class="ud">Which stage eats most of the 20 ms? Change MODEL_BINS from 8 to 32. What happens to the budget?</div></div>
+      <div class="ucard"><div class="un">C</div><div class="ut">make it yours</div><div class="ud">Rename the stages to your project's stages. This table is your cost-breakdown evidence.</div></div>
+    </div>
+    <p class="small" style="margin-top:14px">"read" includes waiting for the next 20 ms of audio, so it is mostly idle time; the other stages are the work.</p>
+  </div>
+  <div class="cue">Fast teams: add an energy column by multiplying each stage's time by an assumed active power (for example 0.3 W, a rough whole-board figure), and say clearly that it is an estimate, not a measurement.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-t="Lab: the sketch" data-act="lab">
+  <div class="split" style="grid-template-columns:1.7fr .3fr;align-items:center">
+    <pre style="font-size:11px;line-height:1.25;padding:14px 18px"><span class="c">// Cost per stage · a mock voice pipeline with a stopwatch on each stage</span>
+<span class="k">#include</span> <span class="s">&lt;ESP_I2S.h&gt;</span>
+I2SClass i2s;
+<span class="k">const int</span> N = <span class="s">320</span>, MODEL_BINS = <span class="s">8</span>;          <span class="c">// ← try 32 in Part B</span>
+<span class="k">static int32_t</span> raw[N];  <span class="k">float</span> x[N];
+<span class="k">const char</span>* NAME[<span class="s">5</span>] = { <span class="s">"read"</span>, <span class="s">"features"</span>, <span class="s">"model"</span>, <span class="s">"decide"</span>, <span class="s">"send"</span> };
+<span class="k">uint64_t</span> tsum[<span class="s">5</span>];  <span class="k">uint32_t</span> tmax[<span class="s">5</span>];  <span class="k">int</span> frames = <span class="s">0</span>, hang = <span class="s">0</span>;
+
+<span class="k">float</span> <span class="f">goertzel</span>(<span class="k">float</span> f) {
+  <span class="k">float</span> c = <span class="s">2</span> * cosf(<span class="s">2</span> * PI * f / <span class="s">16000</span>), s1 = <span class="s">0</span>, s2 = <span class="s">0</span>;
+  <span class="k">for</span> (<span class="k">int</span> k = <span class="s">0</span>; k &lt; N; k++) { <span class="k">float</span> s0 = x[k] + c * s1 - s2;  s2 = s1;  s1 = s0; }
+  <span class="k">return</span> s1 * s1 + s2 * s2 - c * s1 * s2;
+}
+
+<span class="k">void</span> <span class="f">setup</span>() {
+  Serial.begin(<span class="s">115200</span>);
+  i2s.setPins(<span class="s">15</span>, <span class="s">16</span>, -<span class="s">1</span>, <span class="s">17</span>);
+  i2s.begin(I2S_MODE_STD, <span class="s">16000</span>, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO);
+}
+
+<span class="k">void</span> <span class="f">loop</span>() {
+  <span class="k">uint64_t</span> t[<span class="s">6</span>];
+  t[<span class="s">0</span>] = esp_timer_get_time();
+  i2s.readBytes((<span class="k">char</span>*)raw, <span class="k">sizeof</span>(raw));                       <span class="c">// 1 read</span>
+  t[<span class="s">1</span>] = esp_timer_get_time();
+  <span class="k">float</span> m = <span class="s">0</span>, e = <span class="s">0</span>;  <span class="k">int</span> zc = <span class="s">0</span>;                                  <span class="c">// 2 features</span>
+  <span class="k">for</span> (<span class="k">int</span> k = <span class="s">0</span>; k &lt; N; k++) { x[k] = (raw[k] &gt;&gt; <span class="s">8</span>) / <span class="s">8388608.0</span>;  m += x[k]; }
+  m /= N;
+  <span class="k">for</span> (<span class="k">int</span> k = <span class="s">0</span>; k &lt; N; k++) { x[k] -= m;  e += x[k] * x[k];  <span class="k">if</span> (k &amp;&amp; (x[k] &gt;= <span class="s">0</span>) != (x[k-<span class="s">1</span>] &gt;= <span class="s">0</span>)) zc++; }
+  <span class="k">float</span> db = <span class="s">10</span> * log10(e / N + <span class="s">1e-12</span>), zcr = <span class="s">100.0</span> * zc / N;
+  t[<span class="s">2</span>] = esp_timer_get_time();
+  <span class="k">int</span> best = <span class="s">0</span>;  <span class="k">float</span> bp = <span class="s">0</span>;                                       <span class="c">// 3 "model" stand-in</span>
+  <span class="k">for</span> (<span class="k">int</span> b = <span class="s">0</span>; b &lt; MODEL_BINS; b++) { <span class="k">float</span> p = goertzel(<span class="s">300</span> + <span class="s">100</span> * b);  <span class="k">if</span> (p &gt; bp) { bp = p;  best = b; } }
+  t[<span class="s">3</span>] = esp_timer_get_time();
+  <span class="k">if</span> (db &gt; -<span class="s">45</span> &amp;&amp; zcr &lt; <span class="s">25</span>) hang = <span class="s">10</span>; <span class="k">else if</span> (hang &gt; <span class="s">0</span>) hang--;   <span class="c">// 4 decide</span>
+  <span class="k">bool</span> fire = (hang == <span class="s">10</span>);
+  t[<span class="s">4</span>] = esp_timer_get_time();
+  <span class="k">if</span> (fire) Serial.printf(<span class="s">"cmd bin=%d level=%.1f\n"</span>, best, db);   <span class="c">// 5 send</span>
+  t[<span class="s">5</span>] = esp_timer_get_time();
+  <span class="k">for</span> (<span class="k">int</span> s = <span class="s">0</span>; s &lt; <span class="s">5</span>; s++) { <span class="k">uint32_t</span> d = t[s+<span class="s">1</span>] - t[s];  tsum[s] += d;  <span class="k">if</span> (d &gt; tmax[s]) tmax[s] = d; }
+  <span class="k">if</span> (++frames == <span class="s">200</span>) {
+    Serial.println(<span class="s">"stage      mean_us  max_us  %_of_20ms"</span>);
+    <span class="k">for</span> (<span class="k">int</span> s = <span class="s">0</span>; s &lt; <span class="s">5</span>; s++)
+      Serial.printf(<span class="s">"%-9s %8.0f %7u %8.1f\n"</span>, NAME[s], tsum[s] / <span class="s">200.0</span>, tmax[s], tsum[s] / <span class="s">200.0</span> / <span class="s">200</span>);
+    Serial.printf(<span class="s">"free heap: %u bytes\n\n"</span>, ESP.getFreeHeap());
+    frames = <span class="s">0</span>;  <span class="k">for</span> (<span class="k">int</span> s = <span class="s">0</span>; s &lt; <span class="s">5</span>; s++) { tsum[s] = <span class="s">0</span>;  tmax[s] = <span class="s">0</span>; }
+  }
+}</pre>
+    <div class="stack">
+      <div class="kicker">lab · parts A to C</div>
+      <h2>200 frames, then a table.</h2>
+      <p class="small">% of 20 ms = mean µs ÷ 200.</p>
+      <p class="small">Silent, then talking: which stages change?</p>
+    </div>
+  </div>
+  <div class="cue">Not yet compiled on a board: run it once before class. The table prints every 200 frames (4 seconds); the printing itself happens outside the timed stages. "send" only costs time on frames where the decision fires, so its mean is small and its max is what matters. "read" is dominated by waiting for audio: if the other four stages ever add up to more than 20 ms, read's time drops towards zero and frames start being lost (Class 20).</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-t="Worksheet" data-act="lab">
+  <div>
+    <div class="kicker">lab · worksheet</div>
+    <h2>Your cost table, and what it tells you.</h2>
+    <div class="wrow" style="grid-template-columns:repeat(3,1fr)"><div class="wbox" style="min-height:190px"><div class="wk">A · silent</div><div class="wq">mean µs per stage; the biggest one</div></div><div class="wbox" style="min-height:190px"><div class="wk">A · talking</div><div class="wq">what changed, and why</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · MODEL_BINS = 32</div><div class="wq">model stage µs; % of 20 ms left</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · the limit</div><div class="wq">how many bins before frames are lost?</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · your stages</div><div class="wq">your project's real stage names</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · your biggest bar</div><div class="wq">what you will optimise first</div></div></div>
+  </div>
+  <div class="cue">The B limit: Goertzel costs roughly the same per bin, so the model stage grows linearly with MODEL_BINS; teams can extrapolate where it would cross about 20 ms and then test it. Keep the C boxes: they go straight into the project's cost breakdown.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-t="Exit ticket" data-act="closing">
+  <div class="center">
+    <div class="kicker">exit ticket · on paper, before you leave</div>
+    <h2 style="font-size:46px;max-width:30ch;margin:0 auto">Pick the three metrics your demo will report, and the target for each.</h2>
+    <p class="small frag" style="margin-top:30px">Next class: <strong>techniques for evaluation</strong>, and evaluation as part of responsible AI.</p>
+  </div>
+  <div class="cue">Good answers have one system-level metric (end-to-end success or time to action), one resource or cost metric (from today's table) and one error metric that matters for their project (false wake-ups per hour, or missed emergencies for Help). Each needs a number, not "high accuracy".</div>
+</section>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  window.addEventListener('resize',fit); fit();
+
+  var deck=document.getElementById('deck');
+  deck.appendChild(document.getElementById('slides').content.cloneNode(true));
+  var slides=Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length,i=0,f=0;
+
+  var rail=document.getElementById('rail'), jl=document.getElementById('jumplist');
+  slides.forEach(function(s,k){
+    rail.appendChild(document.createElement('i'));
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+(s.dataset.t||'');
+    li.onclick=function(){ i=k;f=0;paint(); document.getElementById('jump').classList.remove('open'); };
+    jl.appendChild(li);
+  });
+  var ticks=rail.children, count=document.getElementById('count'), actlab=document.getElementById('actlab');
+
+  function frags(){ return Array.prototype.slice.call(slides[i].querySelectorAll('.frag')); }
+  function stopVideos(){
+    slides.forEach(function(s,k){ if(k!==i){ s.querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src===undefined) fr.dataset.src=fr.src;
+      if(fr.src!=='about:blank') fr.src='about:blank'; }); } });
+    slides[i].querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src && fr.src==='about:blank') fr.src=fr.dataset.src; });
+  }
+  function paint(){
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    for(var k=0;k<N;k++) ticks[k].className = k<i?'done':(k===i?'here':'');
+    count.textContent=String(i+1).padStart(2,'0')+' / '+N;
+    actlab.textContent=slides[i].dataset.act||'';
+    frags().forEach(function(el,k){ el.classList.toggle('shown',k<f); });
+    stopVideos();
+  }
+  function next(){ var n=frags().length; if(f<n){f++;paint();return;} if(i<N-1){i++;f=0;paint();} }
+  function prev(){ if(f>0){f--;paint();return;} if(i>0){i--;f=slides[i].querySelectorAll('.frag').length;paint();} }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key,t=e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA') return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+    else if(k==='Home'){i=0;f=0;paint();}
+    else if(k==='End'){i=N-1;f=0;paint();}
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(k==='n'||k==='N'){document.body.classList.toggle('cues');}
+    else if(k==='o'||k==='O'){document.getElementById('jump').classList.toggle('open');}
+    else if(k==='Escape'){document.getElementById('jump').classList.remove('open');}
+  });
+  var swallowClick=false;
+  document.addEventListener('click',function(e){
+    swallowClick = !!(e.target.closest('.panel')||e.target.closest('#jump')||e.target.closest('button')||e.target.closest('svg')||e.target.closest('a')||e.target.closest('.vidwrap')||e.target.closest('.timer')||e.target.closest('pre'));
+  },true);
+  document.addEventListener('click',function(e){
+    if(swallowClick){ swallowClick=false; return; }
+    if(e.clientX<window.innerWidth*0.26) prev(); else next();
+  });
+
+  function cascDraw(p){
+    var v=[0,1,2,3].map(function(k){ var x=+p.querySelector('.c'+k).value; p.querySelector('.c'+k+'v').textContent=x+'%'; return x/100; });
+    var n=+p.querySelector('.cn').value; p.querySelector('.cnv').textContent=n;
+    var prod=v[0]*v[1]*v[2]*v[3], o='', x=0, names=['voice','wake','slot','language'];
+    var left=1, X0=20, W=1080;
+    o+='<rect x="'+X0+'" y="20" width="'+W+'" height="44" rx="6" fill="#e2e0d9"/>';
+    var lost=[]; for(var k=0;k<4;k++){ var l=left*(1-v[k]); lost.push(l); left*=v[k]; }
+    o+='<rect x="'+X0+'" y="20" width="'+(W*prod).toFixed(1)+'" height="44" rx="6" fill="#146b5c" opacity=".9"/>';
+    var xx=X0+W*prod; var cols=['#a8231f','#b06a12','#23408f','#8b9096'];
+    for(var k2=3;k2>=0;k2--){ var w=W*lost[k2]; o+='<rect x="'+xx.toFixed(1)+'" y="20" width="'+Math.max(0,w-1).toFixed(1)+'" height="44" fill="'+cols[k2]+'" opacity=".8"/>'; if(w>60) o+='<text x="'+(xx+w/2).toFixed(1)+'" y="48" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">'+names[k2]+'</text>'; xx+=w; }
+    o+='<text x="'+(X0+W*prod/2)+'" y="48" font-size="16" text-anchor="middle" fill="#fff" font-weight="700">works · '+(prod*100).toFixed(1)+'%</text>';
+    o+='<text x="'+(X0+W+16)+'" y="48" font-size="15" fill="#4b5057">lost at each stage</text>';
+    p.querySelector('.cascsvg').innerHTML=o;
+    var worst=0; for(var k3=1;k3<4;k3++) if(v[k3]<v[worst]) worst=k3;
+    var vd=p.querySelector('.cverdict'); vd.style.color=prod>=0.85?'var(--ok)':'var(--fail)';
+    vd.textContent='End to end '+(prod*100).toFixed(1)+'%: about '+Math.round(n*(1-prod))+' of '+n+' commands a day fail. Weakest stage: '+names[worst]+'.';
+  }
+  deck.querySelectorAll('.casc').forEach(function(p){ cascDraw(p); p.querySelectorAll('input').forEach(function(i2){ i2.addEventListener('input',function(){ cascDraw(p); }); }); });
+  var GOALS=[['battery life','computational','energy per command; average power over a day; duty cycle'],
+    ['fast response','system','time from end of command to action, p95 not mean'],
+    ['works offline','system','share of commands completed with the network off'],
+    ['safety-critical word','algorithmic','misses of that word (false rejects), measured separately from the rest'],
+    ['few false triggers','algorithmic','false wake-ups per hour, from an overnight soak'],
+    ['low cost per unit','cost','parts cost per board; cloud cost per 1,000 commands'],
+    ['fits the board','computational','peak SRAM and flash against the board, from the build and a run'],
+    ['works for everyone','user','task success per group (speakers, accents, distance)'],
+    ['easy to use','user','retries per command; time on task; give-ups in a 5-person study'],
+    ['privacy','system','bytes that leave the board per command, and what they contain']];
+  function mpDraw(p){
+    var on=(p.dataset.on||'1,4').split(',').filter(Boolean).map(Number);
+    p.querySelectorAll('.mpbtns button').forEach(function(b){ b.classList.toggle('on',on.indexOf(+b.dataset.g)>=0); });
+    var out= on.length? on.map(function(k){ return '<div class="mr"><span>'+GOALS[k][1]+'</span><div><strong>'+GOALS[k][0]+'</strong> → '+GOALS[k][2]+'</div></div>'; }).join('') : '<p style="color:var(--soft)">Tick a goal.</p>';
+    if(on.length>4) out+='<p style="color:var(--fail);font-size:19px;margin-top:10px">'+on.length+' goals means '+on.length+'+ metrics to measure well. Which three matter most?</p>';
+    p.querySelector('.mpout').innerHTML=out;
+  }
+  deck.querySelectorAll('.mpick').forEach(function(p){ p.querySelector('.mpbtns').innerHTML=GOALS.map(function(g,k){ return '<button data-g="'+k+'">'+g[0]+'</button>'; }).join(''); mpDraw(p); });
+  var STG=[['audio read','board',0.4,4,0.12],['voice detector','board',0.1,1,0.03],['spectrogram','board',1.6,10,0.5],['wake model','board',12,62,3.6],['grammar','board',0.02,1,0.01],['slot model','board',18,90,5.4],['send words (Wi-Fi)','board',40,24,24],['language model','off board',800,0,0],['reply to action','board',5,2,1.5]];
+  var MU=[['ms','time per command'],['KB','memory held'],['mJ','board energy']];
+  function cbDraw(p,m){
+    var mx=0; STG.forEach(function(s){ mx=Math.max(mx,s[2+m]); });
+    var o='', tot=0, totB=0;
+    STG.forEach(function(s,k){ var v=s[2+m], y=10+k*42, w=mx? v/mx*820:0, off=s[1]!=='board';
+      tot+=v; if(!off) totB+=v;
+      o+='<text x="0" y="'+(y+24)+'" font-size="16" fill="'+(off?'#8b9096':'#15171b')+'" font-weight="700">'+s[0]+'</text>';
+      o+='<rect x="230" y="'+(y+4)+'" width="'+Math.max(w,2).toFixed(1)+'" height="28" rx="4" fill="'+(off?'#c6c3ba':(k===6?'#b06a12':'#23408f'))+'" opacity=".85"/>';
+      o+='<text x="'+(240+Math.max(w,2)).toFixed(1)+'" y="'+(y+24)+'" font-size="15" fill="#4b5057">'+(off&&m>0?'not on the board':(v<1?v.toFixed(2):Math.round(v))+' '+MU[m][0])+'</text>'; });
+    p.querySelector('.cbsvg').innerHTML=o;
+    var big=0; STG.forEach(function(s,k){ if(s[1]==='board' && s[2+m]>STG[big][2+m]) big=k; });
+    p.querySelector('.cbinfo').innerHTML= m===0? 'Total about <strong>'+Math.round(tot)+' ms</strong>, of which the board itself spends '+Math.round(totB)+' ms. The user waits mostly on the language model; on the board, the biggest bar is <strong>'+STG[big][0]+'</strong>.' : (m===1? 'Memory held on the board: about <strong>'+Math.round(totB)+' KB</strong>, if every stage kept its buffers (Class 34’s arena reuse shrinks this). Biggest: <strong>'+STG[big][0]+'</strong>.' : 'Board energy per command: about <strong>'+totB.toFixed(1)+' mJ</strong>. Biggest: <strong>'+STG[big][0]+'</strong>: the radio, not the models.');
+    p.querySelectorAll('.cbbtns button').forEach(function(b){ b.classList.toggle('sel',+b.dataset.m===m); });
+  }
+  deck.querySelectorAll('.cbd').forEach(function(p){ cbDraw(p,0); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.mpbtns button'); if(b){ b.blur(); var p=b.closest('.mpick'), on=(p.dataset.on||'1,4').split(',').filter(Boolean), ix=on.indexOf(b.dataset.g); if(ix>=0) on.splice(ix,1); else on.push(b.dataset.g); p.dataset.on=on.length?on.join(','):','; mpDraw(p); return; }
+    b=e.target.closest('.cbbtns button'); if(b){ b.blur(); cbDraw(b.closest('.cbd'),+b.dataset.m); return; }
+  });
+
+  var tmr=null;
+  function tset(el,secs){ el.dataset.left=secs; var m=Math.floor(secs/60), q=secs%60;
+    el.querySelector('.tdisp').textContent=String(m).padStart(2,'0')+':'+String(q).padStart(2,'0');
+    el.classList.toggle('done',secs<=0); }
+  deck.querySelectorAll('.timer').forEach(function(el){ tset(el,+el.dataset.secs); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.timer button'); if(!b) return;
+    var el=b.closest('.timer'), go=el.querySelector('button[data-a="go"]'); b.blur();
+    if(b.dataset.a==='reset'){ clearInterval(tmr); tmr=null; go.textContent='start'; tset(el,+el.dataset.secs); return; }
+    if(tmr){ clearInterval(tmr); tmr=null; go.textContent='start'; return; }
+    go.textContent='pause';
+    tmr=setInterval(function(){ var l=+el.dataset.left-1; tset(el,Math.max(l,0)); if(l<=0){ clearInterval(tmr); tmr=null; go.textContent='start'; } },1000);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

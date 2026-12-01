@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 39 · Basic Application Architectures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --letterbox:#e6e4de; --stage:#faf9f6; --card:#ffffff;
+  --ink:#15171b; --body:#4b5057; --soft:#8b9096;
+  --rule:#e2e0d9; --rule2:#c6c3ba;
+  --accent:#23408f; --accent-soft:#eaeef7;
+  --fail:#a8231f; --fail-soft:#fbeeed;
+  --ok:#146b5c; --ok-soft:#e6f1ee;
+  --amber:#b06a12; --amber-soft:#fbf0dc;
+  --display:'Fraunces',Georgia,serif;
+  --sans:'Source Sans 3',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--letterbox);font-family:var(--sans);color:var(--body);-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;top:50%;left:50%;width:1600px;height:900px;transform-origin:50% 50%;
+  background:var(--stage);box-shadow:0 24px 70px rgba(20,22,28,.16);overflow:hidden}
+.slide{position:absolute;inset:0;padding:60px 84px 92px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex;animation:rise .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.eyebrow{position:absolute;top:28px;left:84px;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);z-index:5}
+.eyebrow b{color:var(--accent);font-weight:400}
+.act{position:absolute;top:28px;right:84px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rule2);z-index:5}
+#rail{position:absolute;left:84px;right:84px;bottom:32px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:5}
+#rail i{flex:1;height:3px;background:var(--rule);border-radius:2px;transition:.22s}
+#rail i.done{background:var(--rule2)} #rail i.here{background:var(--accent);height:10px}
+#count{position:absolute;right:84px;bottom:54px;font-family:var(--mono);font-size:13px;color:var(--soft);z-index:5}
+#help{position:absolute;left:84px;bottom:54px;font-family:var(--mono);font-size:12px;color:#adb1b6;letter-spacing:.08em;z-index:5}
+
+.kicker{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:78px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+h2{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.015em;color:var(--ink);margin-bottom:18px}
+p{font-size:23px;line-height:1.45;max-width:36ch}
+p+p{margin-top:12px}
+.big{font-size:29px;line-height:1.32;color:var(--ink);font-weight:300;max-width:30ch}
+.small{font-size:18px;line-height:1.5;color:var(--soft);max-width:62ch}
+strong{color:var(--ink);font-weight:700} em{font-style:italic;color:var(--ink)}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink)}
+code{font-family:var(--mono);font-size:.87em;color:var(--accent);background:var(--accent-soft);padding:.05em .3em;border-radius:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.stack>*+*{margin-top:12px}
+.center{text-align:center;align-items:center}
+.center p,.center .big{margin-left:auto;margin-right:auto}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:18px 20px}
+.panel .lab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:10px}
+.panel p{max-width:none}
+
+.rem{background:var(--card);border:1px solid var(--rule2);border-left:4px solid var(--accent);
+  border-radius:9px;padding:14px 18px;margin-top:14px}
+.rem .h{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rem ul{list-style:none}
+.rem li{font-size:18.5px;line-height:1.42;color:var(--ink);padding:4px 0 4px 18px;position:relative}
+.rem li::before{content:'';position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--rule2)}
+.rem.red{border-left-color:var(--fail)} .rem.red .h{color:var(--fail)}
+.rem.green{border-left-color:var(--ok)} .rem.green .h{color:var(--ok)}
+
+.big-n{font-family:var(--display);font-size:60px;font-weight:600;color:var(--accent);line-height:1}
+.big-n.red{color:var(--fail)} .big-n.green{color:var(--ok)}
+.nlab{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.ngrid{display:grid;gap:20px;text-align:center}
+.ngrid .cellx{border-top:2px solid var(--rule2);padding-top:14px}
+
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+table.dt th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:12px 22px;border-bottom:1px solid var(--rule);text-align:right}
+table.dt td{padding:10px 22px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt tr:last-child td{border-bottom:none}
+/* text tables (added for this deck, same palette) */
+table.dt.txt th,table.dt.txt td{text-align:left}
+table.dt.txt td{font-family:var(--sans);font-size:18px;color:var(--body);padding:8px 20px}
+table.dt.txt td:first-child{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.eq{font-family:var(--mono);font-size:26px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 22px;display:inline-block}
+.eq .v{color:var(--accent);font-weight:700}
+
+/* video hook (added for this deck) */
+.vid{width:1088px;height:612px;border:0;border-radius:11px;background:#14181f;box-shadow:0 18px 40px rgba(20,22,28,.22);display:block}
+.vidwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.vidcap{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.vidcap a{color:var(--accent);text-decoration:none}
+
+/* term card (added) */
+.term-card{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.term-card .word{font-family:var(--display);font-size:56px;font-weight:600;color:var(--accent);line-height:1.05;letter-spacing:-.015em}
+.term-card .word small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin-top:12px;font-weight:400}
+
+/* chips for sorting (added) */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:7px 16px}
+.chip.dev{border-color:var(--ok);background:var(--ok-soft)}
+.chip.cld{border-color:var(--accent);background:var(--accent-soft)}
+.chip.mix{border-color:var(--amber);background:var(--amber-soft)}
+
+/* class 6 */
+pre{background:#14181f;border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;color:#d9dee6;box-shadow:0 10px 24px rgba(20,22,28,.18);overflow:hidden}
+pre .c{color:#7f8896} pre .k{color:#ff96a2} pre .s{color:#ffd47e} pre .f{color:#84d8ea}
+.river{position:relative;overflow:hidden;height:120px;border-radius:8px;background:#f2f1ec}
+.river .rv{position:absolute;left:0;top:0;animation:flow 9s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1680px)}}
+.river .now{position:absolute;right:40px;top:0;bottom:0;border-left:3px solid var(--fail);padding-left:8px;font-family:var(--mono);font-size:13px;color:var(--fail)}
+.rmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--soft);margin-top:6px}
+.calc{padding:20px 26px}
+.crow{display:grid;grid-template-columns:110px 1fr;align-items:center;padding:8px 0}
+.cl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.cb{display:flex;gap:8px;flex-wrap:wrap}
+.cb button,.rbtns button{height:42px;padding:0 18px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer}
+.cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.cformula{font-family:var(--mono);font-size:22px;color:var(--ink);background:var(--stage);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0}
+.cformula b{color:var(--accent)}
+.cbar{display:grid;grid-template-columns:200px 1fr 120px;align-items:center;gap:14px;margin-top:10px}
+.cbl{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.ctrack{height:26px;border-radius:6px;background:var(--rule);overflow:hidden}
+.cfill{height:100%;width:0;background:var(--ok);transition:width .35s ease}
+.cfill.over{background:var(--fail)}
+.cpct{font-family:var(--mono);font-size:16px;color:var(--ink);text-align:right}
+.cverdict{font-size:24px;font-weight:600;color:var(--ink);margin-top:16px}
+.rbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.rbtns button[data-r="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* class 3 */
+.rhead,.rrow{display:grid;grid-template-columns:170px 1fr 44px 1fr 44px 300px;align-items:center;gap:0}
+.rhead span{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:0 0 8px 4px}
+.rrow{margin-top:12px}
+.rlab{font-family:var(--mono);font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.1em}
+.rc{background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:12px 22px;font-size:20px;color:var(--ink);text-align:center}
+.rc.rr{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-family:var(--mono);font-weight:700}
+.rarr{text-align:center;font-size:26px;color:var(--soft)}
+.siggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sigp{padding:14px 18px}
+.sigp svg{display:block;width:100%;height:auto}
+.sigp .rate{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.tile .tk{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tile .tp{font-size:21px;color:var(--ink);font-weight:600;line-height:1.25;margin-top:8px;min-height:52px}
+.tile .ts{font-size:15px;color:var(--body);margin-top:6px}
+.tile .tl{display:flex;gap:6px;margin-top:12px}
+.bl{width:30px;height:30px;border-radius:7px;border:1px solid var(--rule2);font-family:var(--mono);font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--rule2)}
+.bl.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.ucard{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ucard .un{font-family:var(--display);font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.ucard .ut{font-size:20px;font-weight:600;color:var(--ink);margin-top:8px;line-height:1.25}
+.ucard .ud{font-size:16px;color:var(--body);margin-top:6px;line-height:1.35}
+.timer{display:flex;align-items:center;gap:18px;padding:12px 18px}
+.timer .tdisp{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--ink);min-width:150px}
+.timer.done .tdisp{color:var(--fail)}
+.timer button{height:38px;padding:0 16px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--ink);cursor:pointer;margin-left:6px}
+.timer button[data-a="go"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.wbox{border:2px dashed var(--rule2);border-radius:12px;padding:18px;min-height:300px;background:var(--stage)}
+.wbox .wk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.wbox .wq{font-size:18px;color:var(--soft);margin-top:10px;font-style:italic}
+.wbox.filled{border:1px solid var(--ok);border-top:5px solid var(--ok);background:var(--card)}
+.wbox.filled .wk{color:var(--ok)}
+.wbox.filled.blue{border-color:var(--accent)} .wbox.filled.blue .wk{color:var(--accent)}
+.wbox .wa{font-size:21px;color:var(--ink);margin-top:12px;line-height:1.35}
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ntile{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ntile .nb{font-family:var(--display);font-size:40px;font-weight:600;color:var(--accent);line-height:1.05}
+.ntile .nk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:8px}
+.ntile .ns{font-size:15px;color:var(--soft);margin-top:4px}
+
+/* class 39 */
+pre{font-size:12.5px;line-height:1.32}
+.arcs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px}
+.arc4{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 16px 16px}
+.arc4 .an{font-family:var(--serif);font-size:24px;font-weight:700;margin-top:4px}
+.arc4 .as{font-size:17px;color:var(--soft);margin-top:4px}
+.ach{padding:18px 24px}
+.achs .sr{display:grid;grid-template-columns:140px 1fr 40px;gap:14px;align-items:center;padding:6px 0}
+.achs .sr span:first-child{font-size:19px}
+.achs .sr b{font-family:var(--mono);font-size:20px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.achbars .ab{display:grid;grid-template-columns:200px 1fr 60px;gap:12px;align-items:center;padding:8px 0}
+.achbars .ab span:first-child{font-size:19px;font-weight:600}
+.achbars .tr{height:24px;background:var(--rule);border-radius:4px;overflow:hidden}
+.achbars .fl{height:100%;border-radius:4px;transition:width .2s}
+.achbars .ab b{font-family:var(--mono);font-size:18px;text-align:right}
+.achwhy{font-size:19px;margin-top:12px;color:var(--ink)}
+.mlink,.fex2{padding:16px 22px}
+.mlb button.sel,.fxa button.sel,.fxf button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.mltab .lr{display:grid;grid-template-columns:200px 1fr 130px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.mltab .lr span:first-child{font-size:19px}
+.mltab .tr{height:22px;background:var(--rule);border-radius:4px;overflow:hidden}
+.mltab .fl{height:100%;border-radius:4px}
+.mltab .lr b{font-family:var(--mono);font-size:18px;text-align:right}
+.fxsee,.fxfix{font-size:21px;min-height:90px}
+svg text{font-family:'JetBrains Mono',monospace}
+.frag{opacity:0;transition:opacity .28s ease}
+.frag.shown{opacity:1}
+.cue{position:absolute;left:84px;right:84px;bottom:78px;display:none;padding:11px 15px;border-left:4px solid var(--fail);
+  background:var(--fail-soft);color:#8a2420;font-size:17px;line-height:1.4;font-style:italic;z-index:6}
+body.cues .cue{display:block}
+
+#jump{position:absolute;inset:0;z-index:20;background:rgba(250,249,246,.985);display:none;padding:52px 84px}
+#jump.open{display:block}
+#jump h4{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:14px;font-weight:400}
+#jump ol{list-style:none;columns:2;column-gap:60px}
+#jump li{padding:5px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:17px;color:var(--body);display:flex;gap:14px;break-inside:avoid}
+#jump li:hover{color:var(--accent)} #jump li span{font-family:var(--mono);font-size:.72em;color:var(--soft);width:36px}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.frag{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="eyebrow">Edge AI &nbsp;·&nbsp; <b>Class 39</b></div>
+  <div class="act" id="actlab"></div>
+  <div id="deck"></div>
+  <div id="rail"></div>
+  <div id="count"></div>
+  <div id="help">← → &nbsp;·&nbsp; o index &nbsp;·&nbsp; n notes &nbsp;·&nbsp; f full</div>
+  <div id="jump"><h4>Class 39 · running order</h4><ol id="jumplist"></ol></div>
+</div>
+
+<template id="slides">
+<!-- 01 -->
+<section class="slide" data-t="Title" data-act="opening">
+  <div>
+    <div class="kicker">class 39 · unit V · architectural design: hardware, software, services</div>
+    <h1>Four basic shapes<br>for an Edge AI product.</h1>
+    <p class="big" style="margin-top:26px;max-width:46ch">Class 29 placed each stage of your pipeline on a tier. Today we step back: the three layers every product has, the four basic application architectures, how to pick one from your design goals, and how the pieces talk to each other.</p>
+  </div>
+  <div class="cue">Theory runs to slide 13; the lab is one block at the end (slides 14 to 17). The lab needs a laptop with Python 3 and pyserial (pip install pyserial) per team, plus the board. Install pyserial before class.</div>
+</section>
+
+<!-- 02 -->
+<section class="slide" data-t="Recall" data-act="opening">
+  <div>
+    <div class="kicker">last class's exit ticket</div>
+    <h2>Three design goals, each with a number or a test.</h2>
+    <table class="dt txt" style="width:100%;max-width:1250px">
+      <tr><th style="width:16%">kind</th><th>an example from a Bell team</th><th style="width:30%">why it is testable</th></tr>
+      <tr class="frag"><td>system</td><td>The light responds within 1.5 s of the end of "lights on", with the internet unplugged.</td><td>a stopwatch and an unplugged router</td></tr>
+      <tr class="frag"><td>technical</td><td>Wake model under 60 KB flash, false wake-ups under 1 per hour on 4 hours of TV audio.</td><td>a file size and a counted test</td></tr>
+      <tr class="frag"><td>values</td><td>No audio ever leaves the board; only words and confidences do.</td><td>inspect every message the board sends</td></tr>
+    </table>
+    <p class="frag" style="margin-top:18px;max-width:72ch">Notice how each goal already constrains the architecture. "Works with the internet unplugged" rules some shapes out before we draw a single box.</p>
+  </div>
+  <div class="cue">Illustrative goals; take two or three from the class first. Keep them on the board: the chooser on slide 8 turns goals like these into an architecture.</div>
+</section>
+
+<!-- 03 -->
+<section class="slide" data-t="The internet goes down" data-act="the hook">
+  <div>
+    <div class="kicker">the hook · the same voice doorbell, four ways</div>
+    <h2>The internet goes down. Which doorbells still answer "lights on"?</h2>
+    <svg viewBox="0 0 1360 280" width="100%" height="285"><text x="150" y="22" font-size="17" text-anchor="middle" font-weight="700" fill="#146b5c">standalone</text><rect x="90" y="60" width="120" height="46" rx="8" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.6"/><text x="150.0" y="89" font-size="14" text-anchor="middle" fill="#15171b" font-weight="700">board</text><g class="frag"><rect x="0" y="200" width="300" height="70" rx="10" fill="#e6f1ee"/><text x="150" y="230" font-size="16" text-anchor="middle" font-weight="700" fill="#146b5c">still works</text><text x="150" y="254" font-size="13" text-anchor="middle" fill="#4b5057">everything is on the board</text></g><text x="500" y="22" font-size="17" text-anchor="middle" font-weight="700" fill="#23408f">device + phone</text><rect x="360" y="60" width="110" height="46" rx="8" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.6"/><text x="415.0" y="89" font-size="14" text-anchor="middle" fill="#15171b" font-weight="700">board</text><rect x="530" y="60" width="110" height="46" rx="8" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.6"/><text x="585.0" y="89" font-size="14" text-anchor="middle" fill="#15171b" font-weight="700">phone</text><rect x="530" y="130" width="110" height="46" rx="8" fill="#fbeceb" stroke="#a8231f" stroke-width="1.6"/><text x="585.0" y="159" font-size="14" text-anchor="middle" fill="#a8231f" font-weight="700">cloud</text><line x1="470" y1="83" x2="530" y2="83" stroke="#8b9096" stroke-width="2" /><line x1="585" y1="106" x2="585" y2="130" stroke="#a8231f" stroke-width="2" stroke-dasharray="5 5"/><text x="585.0" y="124.0" font-size="20" text-anchor="middle" fill="#a8231f" font-weight="700">✕</text><g class="frag"><rect x="350" y="200" width="300" height="70" rx="10" fill="#e6f1ee"/><text x="500" y="230" font-size="16" text-anchor="middle" font-weight="700" fill="#146b5c">still works</text><text x="500" y="254" font-size="13" text-anchor="middle" fill="#4b5057">if the phone is near and answers locally</text></g><text x="850" y="22" font-size="17" text-anchor="middle" font-weight="700" fill="#23408f">device + laptop</text><rect x="710" y="60" width="110" height="46" rx="8" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.6"/><text x="765.0" y="89" font-size="14" text-anchor="middle" fill="#15171b" font-weight="700">board</text><rect x="880" y="60" width="110" height="46" rx="8" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.6"/><text x="935.0" y="89" font-size="14" text-anchor="middle" fill="#15171b" font-weight="700">laptop</text><rect x="880" y="130" width="110" height="46" rx="8" fill="#fbeceb" stroke="#a8231f" stroke-width="1.6"/><text x="935.0" y="159" font-size="14" text-anchor="middle" fill="#a8231f" font-weight="700">cloud LM</text><line x1="820" y1="83" x2="880" y2="83" stroke="#8b9096" stroke-width="2" /><line x1="935" y1="106" x2="935" y2="130" stroke="#a8231f" stroke-width="2" stroke-dasharray="5 5"/><text x="935.0" y="124.0" font-size="20" text-anchor="middle" fill="#a8231f" font-weight="700">✕</text><g class="frag"><rect x="700" y="200" width="300" height="70" rx="10" fill="#e6f1ee"/><text x="850" y="230" font-size="16" text-anchor="middle" font-weight="700" fill="#146b5c">still works</text><text x="850" y="254" font-size="13" text-anchor="middle" fill="#4b5057">if the laptop runs its own language step</text></g><text x="1200" y="22" font-size="17" text-anchor="middle" font-weight="700" fill="#a8231f">device + cloud</text><rect x="1060" y="60" width="110" height="46" rx="8" fill="#ffffff" stroke="#c6c3ba" stroke-width="1.6"/><text x="1115.0" y="89" font-size="14" text-anchor="middle" fill="#15171b" font-weight="700">board</text><rect x="1230" y="60" width="110" height="46" rx="8" fill="#fbeceb" stroke="#a8231f" stroke-width="1.6"/><text x="1285.0" y="89" font-size="14" text-anchor="middle" fill="#a8231f" font-weight="700">cloud</text><line x1="1170" y1="83" x2="1230" y2="83" stroke="#a8231f" stroke-width="2" stroke-dasharray="5 5"/><text x="1200.0" y="89.0" font-size="20" text-anchor="middle" fill="#a8231f" font-weight="700">✕</text><g class="frag"><rect x="1050" y="200" width="300" height="70" rx="10" fill="#fbeceb"/><text x="1200" y="230" font-size="16" text-anchor="middle" font-weight="700" fill="#a8231f">stops working</text><text x="1200" y="254" font-size="13" text-anchor="middle" fill="#4b5057">unless the board has a fallback</text></g></svg>
+    <p class="frag" style="max-width:76ch;margin-top:6px">Same model, same board, same goal. The architecture alone decides what the user gets on a bad day.</p>
+  </div>
+  <div class="cue">Ask for a show of hands before each reveal. The phone and laptop versions keep working only if their language step is local (or there is an offline fallback on the board); the cloud version stops dead unless it too has a fallback. That fallback is part of the architecture, not an afterthought.</div>
+</section>
+
+<!-- 04 -->
+<section class="slide" data-t="Three layers" data-act="layers">
+  <div>
+    <h2>Every Edge AI product has three layers, even when one is empty.</h2>
+    <svg viewBox="0 0 1360 320" width="100%" height="320"><g class="frag"><rect x="0" y="30" width="1360" height="86" rx="12" fill="#b06a12" opacity=".1" stroke="#b06a12" stroke-width="2"/><text x="28" y="68" font-size="24" fill="#b06a12" font-weight="700">services</text><text x="28" y="96" font-size="16" fill="#4b5057">cloud APIs · language models · model hosting · update server · dashboards · accounts</text></g><g class="frag"><rect x="0" y="130" width="1360" height="86" rx="12" fill="#23408f" opacity=".1" stroke="#23408f" stroke-width="2"/><text x="28" y="168" font-size="24" fill="#23408f" font-weight="700">software</text><text x="28" y="196" font-size="16" fill="#4b5057">firmware: drivers · DSP · model runtime · application logic · connectivity · storage · update</text></g><g class="frag"><rect x="0" y="230" width="1360" height="86" rx="12" fill="#146b5c" opacity=".1" stroke="#146b5c" stroke-width="2"/><text x="28" y="268" font-size="24" fill="#146b5c" font-weight="700">hardware</text><text x="28" y="296" font-size="16" fill="#4b5057">sensors · ESP32-S3 · memory · radio · power · enclosure</text></g></svg>
+    <p class="frag small" style="max-width:76ch">Class 29 put pipeline <em>stages</em> on tiers. Today's question is one level up: which of these three layers does your product need at all, and who keeps each one running?</p>
+  </div>
+  <div class="cue">A standalone device has an empty services layer, and that is a legitimate design: nothing to pay for monthly, nothing that can be switched off by someone else. Every service you add is a dependency with a cost and a failure mode.</div>
+</section>
+
+<!-- 05 -->
+<section class="slide" data-t="Services are dependencies" data-act="layers">
+  <div>
+    <h2>Services: powerful, and each one is a promise someone else must keep.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:20%">service</th><th style="width:30%">what it gives you</th><th style="width:22%">what it costs</th><th>if it disappears</th></tr>
+      <tr class="frag"><td>language model API</td><td>flexible replies from a few words</td><td>per-request fees, latency</td><td>commands still need the offline table</td></tr>
+      <tr class="frag"><td>model hosting / training</td><td>retrain with new data centrally</td><td>storage, compute</td><td>devices keep the last model</td></tr>
+      <tr class="frag"><td>update server</td><td>fix bugs after shipping (Class 32)</td><td>hosting, signing keys</td><td>no fixes, but devices still run</td></tr>
+      <tr class="frag"><td>dashboard / monitoring</td><td>see the fleet's health</td><td>data, privacy duties</td><td>flying blind, devices unaffected</td></tr>
+      <tr class="frag"><td>accounts / identity</td><td>per-user settings, access control</td><td>security work</td><td>can lock users out of their own device</td></tr>
+    </table>
+  </div>
+  <div class="cue">The last column is the design test: for every service, the device should degrade, not die. Ask students which row would hurt their project most if the provider changed its pricing next month.</div>
+</section>
+
+<!-- 06 -->
+<section class="slide" data-t="Four basic architectures" data-act="basic architectures">
+  <div>
+    <h2>Four basic application architectures.</h2>
+    <div class="arcs"><div class="arc4"><svg viewBox="0 0 300 120" width="100%"><rect x="10" y="40" width="280" height="44" rx="8" fill="#ffffff" stroke="#146b5c" stroke-width="2"/><text x="150" y="67" font-size="13" text-anchor="middle" font-weight="700">board</text></svg><div class="an" style="color:#146b5c">standalone</div><div class="as">everything on the board; services optional or none</div></div><div class="arc4"><svg viewBox="0 0 300 120" width="100%"><rect x="10" y="40" width="128" height="44" rx="8" fill="#ffffff" stroke="#23408f" stroke-width="2"/><text x="74" y="67" font-size="13" text-anchor="middle" font-weight="700">board</text><line x1="138" y1="62" x2="162" y2="62" stroke="#23408f" stroke-width="2"/><rect x="162.0" y="40" width="128" height="44" rx="8" fill="#ffffff" stroke="#23408f" stroke-width="2"/><text x="226" y="67" font-size="13" text-anchor="middle" font-weight="700">phone</text></svg><div class="an" style="color:#23408f">device + phone/app</div><div class="as">the phone adds a screen, a radio and more compute</div></div><div class="arc4"><svg viewBox="0 0 300 120" width="100%"><rect x="10" y="40" width="128" height="44" rx="8" fill="#ffffff" stroke="#23408f" stroke-width="2"/><text x="74" y="67" font-size="13" text-anchor="middle" font-weight="700">board</text><line x1="138" y1="62" x2="162" y2="62" stroke="#23408f" stroke-width="2"/><rect x="162.0" y="40" width="128" height="44" rx="8" fill="#ffffff" stroke="#23408f" stroke-width="2"/><text x="226" y="67" font-size="13" text-anchor="middle" font-weight="700">laptop</text></svg><div class="an" style="color:#23408f">device + gateway/laptop</div><div class="as">a local box serves one or many devices</div></div><div class="arc4"><svg viewBox="0 0 300 120" width="100%"><rect x="10" y="40" width="128" height="44" rx="8" fill="#ffffff" stroke="#b06a12" stroke-width="2"/><text x="74" y="67" font-size="13" text-anchor="middle" font-weight="700">board</text><line x1="138" y1="62" x2="162" y2="62" stroke="#b06a12" stroke-width="2"/><rect x="162.0" y="40" width="128" height="44" rx="8" fill="#ffffff" stroke="#b06a12" stroke-width="2"/><text x="226" y="67" font-size="13" text-anchor="middle" font-weight="700">cloud</text></svg><div class="an" style="color:#b06a12">device + cloud</div><div class="as">the device senses; the cloud thinks</div></div></div>
+    <p class="frag" style="margin-top:20px;max-width:76ch">"Basic" means one device, one helper at most. Complex architectures (many devices, fleets, hierarchies) are Class 40. Most products should start basic and earn their complexity.</p>
+  </div>
+  <div class="cue">The course project is device + laptop (or device + cloud if the language model is a cloud API) with an on-board offline fallback: a hybrid of the two right-hand cards.</div>
+</section>
+
+<!-- 07 -->
+<section class="slide" data-t="Strengths, costs, failures" data-act="basic architectures">
+  <div>
+    <h2>What each shape is good at, what it costs, how it fails.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:17%"></th><th style="width:21%">standalone</th><th style="width:21%">+ phone/app</th><th style="width:21%">+ gateway/laptop</th><th>+ cloud</th></tr>
+      <tr class="frag"><td>strength</td><td>private, offline, cheap to run</td><td>screen, settings, user's own data plan</td><td>shared compute, local privacy</td><td>big models, easy to change</td></tr>
+      <tr class="frag"><td>limit</td><td>only what fits on the board</td><td>phone must be near and on</td><td>a box to power and maintain</td><td>needs the internet, costs per use</td></tr>
+      <tr class="frag"><td>latency</td><td>milliseconds</td><td>tens of ms (BLE)</td><td>tens of ms (LAN)</td><td>hundreds of ms or more</td></tr>
+      <tr class="frag"><td>typical failure</td><td>model too small for the job</td><td>app killed, phone out of range</td><td>laptop asleep or unplugged</td><td>outage, slow API, price change</td></tr>
+      <tr class="frag"><td>example</td><td>wake-word light switch</td><td>fitness band</td><td>factory gateway (Class 18)</td><td>smart speaker's big questions</td></tr>
+    </table>
+  </div>
+  <div class="cue">Latency figures are typical orders of magnitude, not measurements. Ask: which row would the Help project (hospital bed call) care about most? (Typical failure: an emergency word must never depend on a phone or a server.)</div>
+</section>
+
+<!-- 08 -->
+<section class="slide" data-t="Architecture chooser" data-act="choosing">
+  <div>
+    <div class="kicker">try it live · set how much each goal matters to your project</div>
+    <h2>Turn design goals into an architecture.</h2>
+    <div class="panel calc ach split" style="grid-template-columns:.95fr 1.05fr;gap:28px;align-items:start">
+      <div class="achs"></div>
+      <div><div class="achbars"></div><div class="achwhy"></div></div>
+    </div>
+  </div>
+  <div class="cue">The scores behind this (1 to 5 per architecture per goal) are a teaching simplification, not a rule; argue with them. Try the Help project: offline and latency at 5, privacy 4, flexibility 1. Then Chef: flexibility and capability high, offline low. Watch the ranking flip.</div>
+</section>
+
+<!-- 09 -->
+<section class="slide" data-t="How the pieces talk" data-act="interfaces">
+  <div>
+    <h2>How the device talks to its helper.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:18%">link</th><th style="width:16%">range</th><th style="width:20%">power on the board</th><th style="width:22%">needs</th><th>good for</th></tr>
+      <tr class="frag"><td>USB serial</td><td>a cable</td><td>none extra</td><td>a laptop, a cable</td><td>labs, prototypes, kiosks (today's lab)</td></tr>
+      <tr class="frag"><td>Bluetooth LE</td><td>a room</td><td>low</td><td>a phone with an app</td><td>wearables, device + phone</td></tr>
+      <tr class="frag"><td>Wi-Fi + HTTP</td><td>a building</td><td>high while on</td><td>a network, a server</td><td>request and reply, occasional</td></tr>
+      <tr class="frag"><td>Wi-Fi + MQTT</td><td>a building, then the internet</td><td>high while on</td><td>a broker</td><td>many devices publishing small messages</td></tr>
+    </table>
+    <p class="frag" style="margin-top:16px;max-width:76ch">The ESP32-S3 has Wi-Fi and Bluetooth LE built in, so all four are open to your project. The design question is which one your goals can live with.</p>
+  </div>
+  <div class="cue">MQTT is a publish/subscribe protocol: devices publish to topics on a broker, other programs subscribe. It is the usual choice when many small devices report to one place (Class 40). Range and power are qualitative.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="Design the message" data-act="interfaces">
+  <div>
+    <h2>Design the message before the code: small, versioned, boring.</h2>
+    <div class="split" style="gap:26px;align-items:start">
+      <div>
+        <div class="panel frag"><span class="lab" style="color:var(--ok)">plain text line · today's lab</span><p style="font-family:var(--mono);font-size:20px">CMD v1 seq=17 word=on conf=0.91</p><p class="small">32 bytes. Easy to read in a serial monitor, easy to parse anywhere.</p></div>
+        <div class="panel frag" style="margin-top:14px"><span class="lab" style="color:var(--accent)">JSON · common over Wi-Fi</span><p style="font-family:var(--mono);font-size:18px">&#123;"v":1,"seq":17,"word":"on","conf":0.91&#125;</p><p class="small">About 45 bytes. Self-describing; every language has a parser.</p></div>
+      </div>
+      <div class="ucards frag" style="grid-template-columns:1fr;gap:12px">
+        <div class="ucard"><div class="ut">a version</div><div class="ud">"v1" lets the laptop handle old and new boards at the same time (Class 32).</div></div>
+        <div class="ucard"><div class="ut">a sequence number</div><div class="ud">matches replies to requests; shows lost messages.</div></div>
+        <div class="ucard"><div class="ut">results, not raw data</div><div class="ud">words and confidences, never audio: the values goal from slide 2, built into the format.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="cue">The course project's link sends about 100 bytes per command: the words found plus their confidences. Writing the message format down early lets two team members build the board side and the laptop side in parallel.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="How long does a message take?" data-act="interfaces">
+  <div>
+    <div class="kicker">try it live · pick what you send</div>
+    <h2>Message size meets link speed.</h2>
+    <div class="panel calc mlink">
+      <div class="crow" style="grid-template-columns:200px 1fr"><span class="cl">what you send</span><span class="cb mlb"><button data-m="32" class="sel">words · 32 B</button><button data-m="100">words + confidences · 100 B</button><button data-m="2000">features · 2 KB</button><button data-m="32000">1 s of raw audio · 32 KB</button></span></div>
+      <div class="mltab"></div>
+      <div class="cverdict"></div>
+    </div>
+  </div>
+  <div class="cue">Rates and fixed delays are illustrative round numbers: USB serial at 115,200 baud (~11.5 KB/s), a modest BLE link (~10 KB/s, ~15 ms connection interval), Wi-Fi on a local network (~1 MB/s, ~10 ms plus ~300 bytes of HTTP headers), and a cloud round trip (~100 ms plus ~60 bytes of MQTT overhead). Real links vary widely. The lesson: for small messages the fixed delay dominates; for raw audio, the slow links choke.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-t="When things break" data-act="interfaces">
+  <div>
+    <div class="kicker">try it live · pick an architecture, then break something</div>
+    <h2>Every architecture fails differently. Design the bad day.</h2>
+    <div class="panel fex2">
+      <div class="crow" style="grid-template-columns:160px 1fr"><span class="cl">architecture</span><span class="cb fxa"><button data-a="0" class="sel">standalone</button><button data-a="1">+ phone</button><button data-a="2">+ laptop</button><button data-a="3">+ cloud</button></span></div>
+      <div class="crow" style="grid-template-columns:160px 1fr"><span class="cl">failure</span><span class="cb fxf"><button data-f="0" class="sel">helper unavailable</button><button data-f="1">network drops</button><button data-f="2">service slow (3 s)</button><button data-f="3">helper's software updated</button><button data-f="4">board reboots</button></span></div>
+      <div class="split" style="gap:20px;margin-top:10px">
+        <div class="panel"><span class="lab" style="color:var(--fail)">what the user sees</span><p class="fxsee"></p></div>
+        <div class="panel"><span class="lab" style="color:var(--ok)">the design answer</span><p class="fxfix"></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="cue">Walk through the course project's shape (+ laptop) with all five failures before the lab: the lab's 1-second timeout and amber offline fallback is the design answer to "helper unavailable" and "service slow".</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-t="Your project's link and language" data-act="closing theory">
+  <div>
+    <div class="kicker">the course project · the "link and language" phase</div>
+    <h2>Today you build the link. The language comes next.</h2>
+    <svg viewBox="0 0 1360 200" width="100%" height="205"><defs><marker id="ll" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b9096"/></marker></defs><rect x="0" y="40" width="330" height="150" rx="12" fill="#e6f1ee" stroke="#146b5c" stroke-width="2"/><text x="165" y="76" font-size="18" text-anchor="middle" font-weight="700" fill="#146b5c">board</text><text x="165" y="104" font-size="14" text-anchor="middle" fill="#4b5057">VAD → wake → grammar → slots</text><text x="165" y="128" font-size="14" text-anchor="middle" fill="#4b5057">offline table for the essentials</text><text x="165" y="160" font-size="13" text-anchor="middle" fill="#146b5c" font-weight="700">today: a touch stands in for this</text><line x1="334" y1="95" x2="526" y2="95" stroke="#8b9096" stroke-width="2" marker-end="url(#ll)"/><text x="430" y="84" font-size="13" text-anchor="middle" fill="#4b5057">CMD v1 … ~100 B</text><line x1="526" y1="140" x2="334" y2="140" stroke="#8b9096" stroke-width="2" marker-end="url(#ll)"/><text x="430" y="162" font-size="13" text-anchor="middle" fill="#4b5057">ACK v1 … reply + LED</text><rect x="530" y="40" width="330" height="150" rx="12" fill="#eaeef7" stroke="#23408f" stroke-width="2"/><text x="695" y="76" font-size="18" text-anchor="middle" font-weight="700" fill="#23408f">laptop</text><text x="695" y="104" font-size="14" text-anchor="middle" fill="#4b5057">reads the message, decides the reply</text><text x="695" y="160" font-size="13" text-anchor="middle" fill="#23408f" font-weight="700">today: a small table in Python</text><g class="frag"><line x1="864" y1="115" x2="1026" y2="115" stroke="#8b9096" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ll)"/><rect x="1030" y="40" width="330" height="150" rx="12" fill="#fff" stroke="#b06a12" stroke-width="2"/><text x="1195" y="76" font-size="18" text-anchor="middle" font-weight="700" fill="#b06a12">language model</text><text x="1195" y="104" font-size="14" text-anchor="middle" fill="#4b5057">on the laptop or a cloud API</text><text x="1195" y="160" font-size="13" text-anchor="middle" fill="#b06a12" font-weight="700">later: replaces the table</text></g></svg>
+    <p class="frag" style="max-width:76ch">Get the boring part working first: a message out, a reply back, a timeout, a fallback. Swapping the Python table for a language model later changes one function, not the architecture.</p>
+  </div>
+  <div class="cue">This matches the project plan: only words plus confidences (about 100 bytes per command) go to the language model, and the offline fallback table on the board keeps essentials working. End of theory: boards and laptops out.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-t="Lab: board talks to laptop" data-act="lab">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+      <div><div class="kicker">lab · teams of four · board + laptop + USB cable</div><h2 style="margin-bottom:6px">A device + laptop architecture, end to end, in 25 minutes.</h2></div>
+      <div class="panel timer" data-secs="1500"><span class="tdisp">25:00</span><span class="tb"><button data-a="go">start</button><button data-a="reset">reset</button></span></div>
+    </div>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard"><div class="un">A</div><div class="ut">link up</div><div class="ud">Flash the sketch, close the Serial Monitor, run the Python script. Touch pad 4: a CMD goes out, an ACK comes back, the LED changes.</div></div>
+      <div class="ucard"><div class="un">B</div><div class="ut">measure</div><div class="ud">Read the round-trip time the board logs. Ten touches: smallest, typical, largest.</div></div>
+      <div class="ucard"><div class="un">C</div><div class="ut">break it</div><div class="ud">Stop the Python script, then add a 1.5 s delay to it. Does the board fall back to amber? How long does the user wait?</div></div>
+    </div>
+    <p class="small" style="margin-top:14px">Only one program can hold the serial port: close the Arduino Serial Monitor before running Python.</p>
+  </div>
+  <div class="cue">Port names differ by OS: Windows COM3, COM5 …; macOS /dev/cu.usbmodem… or /dev/cu.usbserial…; Linux /dev/ttyACM0 or /dev/ttyUSB0. On the DevKitC-1, the "COM/UART" USB port works with Serial by default; if you use the native "USB" port, enable "USB CDC On Boot" in the board settings. Opening the port may reset the board; the script waits 2 s for that.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-t="Lab: the board side" data-act="lab">
+  <div class="split" style="grid-template-columns:1.5fr .5fr;align-items:center">
+    <pre><span class="c">// Class 39 · board side · one message out, one reply back, a timeout</span>
+<span class="k">const int</span> PAD = <span class="s">4</span>;
+<span class="k">float</span> base;
+<span class="k">unsigned long</span> seq = <span class="s">0</span>, sentAt = <span class="s">0</span>;
+<span class="k">bool</span> waiting = <span class="k">false</span>;
+<span class="k">const char</span>* WORDS[] = &#123; <span class="s">"on"</span>, <span class="s">"off"</span>, <span class="s">"fan"</span>, <span class="s">"light"</span> &#125;;
+
+<span class="k">void</span> <span class="f">setup</span>() &#123;
+  Serial.begin(<span class="s">115200</span>);
+  delay(<span class="s">500</span>);
+  base = touchRead(PAD);                       <span class="c">// hands off the pad at start-up</span>
+&#125;
+
+<span class="k">void</span> <span class="f">loop</span>() &#123;
+  <span class="c">// 1 · a "recognised command": a touch stands in for the voice pipeline</span>
+  <span class="k">if</span> (!waiting &amp;&amp; touchRead(PAD) &gt; base * <span class="s">1.2</span>) &#123;     <span class="c">// S3: value rises on touch</span>
+    seq++;
+    <span class="k">const char</span>* w = WORDS[seq % <span class="s">4</span>];
+    <span class="k">float</span> conf = <span class="s">0.70</span> + <span class="s">0.29</span> * random(<span class="s">100</span>) / <span class="s">100.0</span>;
+    Serial.printf(<span class="s">"CMD v1 seq=%lu word=%s conf=%.2f\n"</span>, seq, w, conf);
+    sentAt = millis();  waiting = <span class="k">true</span>;
+    delay(<span class="s">300</span>);                                     <span class="c">// crude debounce</span>
+  &#125;
+  <span class="c">// 2 · the reply: ACK v1 seq=17 led=0,40,0</span>
+  <span class="k">if</span> (Serial.available()) &#123;
+    String line = Serial.readStringUntil(<span class="s">'\n'</span>);
+    <span class="k">unsigned long</span> s;  <span class="k">int</span> r, g, b;
+    <span class="k">if</span> (sscanf(line.c_str(), <span class="s">"ACK v1 seq=%lu led=%d,%d,%d"</span>, &amp;s, &amp;r, &amp;g, &amp;b) == <span class="s">4</span>) &#123;
+      rgbLedWrite(RGB_BUILTIN, r, g, b);
+      <span class="k">if</span> (s == seq) Serial.printf(<span class="s">"LOG rtt_ms=%lu\n"</span>, millis() - sentAt);
+      waiting = <span class="k">false</span>;
+    &#125;
+  &#125;
+  <span class="c">// 3 · no reply within 1 s: the offline fallback, on the board</span>
+  <span class="k">if</span> (waiting &amp;&amp; millis() - sentAt &gt; <span class="s">1000</span>) &#123;
+    rgbLedWrite(RGB_BUILTIN, <span class="s">40</span>, <span class="s">20</span>, <span class="s">0</span>);            <span class="c">// amber: handled locally</span>
+    Serial.println(<span class="s">"LOG timeout: offline fallback"</span>);
+    waiting = <span class="k">false</span>;
+  &#125;
+&#125;</pre>
+    <div class="stack">
+      <div class="kicker">lab · the board</div>
+      <h2>Three blocks: send, receive, give up.</h2>
+      <p class="small">The 20% touch rise is a placeholder: use your Class 13 numbers.</p>
+      <p class="small">Every line starts with a tag (CMD, ACK, LOG) so both sides can ignore what is not theirs.</p>
+    </div>
+  </div>
+  <div class="cue">Core 3.x for rgbLedWrite (neopixelWrite on 2.x). The confidence is random here so the laptop's low-confidence branch gets exercised. Lines that do not parse as an ACK are ignored, which is the "boring, versioned" message design paying off.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-t="Lab: the laptop side" data-act="lab">
+  <div class="split" style="grid-template-columns:1.5fr .5fr;align-items:center">
+    <pre><span class="c"># Class 39 · laptop side · pip install pyserial</span>
+<span class="k">import</span> serial, time
+
+PORT = <span class="s">"COM5"</span>          <span class="c"># Windows COM3/COM5 · macOS /dev/cu.usbmodem… · Linux /dev/ttyACM0</span>
+DELAY = <span class="s">0</span>              <span class="c"># Part C: try 1.5 to imitate a slow language model</span>
+
+<span class="c"># word → (red, green, blue, what the product would say)</span>
+REPLIES = dict(
+    on=(<span class="s">0</span>, <span class="s">40</span>, <span class="s">0</span>, <span class="s">"Turning it on"</span>),
+    off=(<span class="s">40</span>, <span class="s">0</span>, <span class="s">0</span>, <span class="s">"Turning it off"</span>),
+    fan=(<span class="s">0</span>, <span class="s">0</span>, <span class="s">40</span>, <span class="s">"Fan on"</span>),
+    light=(<span class="s">40</span>, <span class="s">40</span>, <span class="s">40</span>, <span class="s">"Light on"</span>),
+)
+
+ser = serial.Serial(PORT, <span class="s">115200</span>, timeout=<span class="s">0.1</span>)
+time.sleep(<span class="s">2</span>)                                   <span class="c"># the board may reset on connect</span>
+<span class="k">while</span> <span class="k">True</span>:
+    line = ser.readline().decode(errors=<span class="s">"ignore"</span>).strip()
+    <span class="k">if</span> <span class="k">not</span> line:
+        <span class="k">continue</span>
+    print(<span class="s">"board:"</span>, line)
+    <span class="k">if</span> line.startswith(<span class="s">"CMD v1"</span>):
+        f = dict(p.split(<span class="s">"="</span>) <span class="k">for</span> p <span class="k">in</span> line.split()[<span class="s">2</span>:])
+        r, g, b, say = REPLIES.get(f[<span class="s">"word"</span>], (<span class="s">40</span>, <span class="s">20</span>, <span class="s">0</span>, <span class="s">"Sorry?"</span>))
+        <span class="k">if</span> float(f[<span class="s">"conf"</span>]) &lt; <span class="s">0.85</span>:                  <span class="c"># unsure: ask, don't act</span>
+            r, g, b, say = <span class="s">20</span>, <span class="s">0</span>, <span class="s">40</span>, <span class="s">"Did you say "</span> + f[<span class="s">"word"</span>] + <span class="s">"?"</span>
+        time.sleep(DELAY)
+        ser.write((<span class="s">"ACK v1 seq=%s led=%d,%d,%d\n"</span> % (f[<span class="s">"seq"</span>], r, g, b)).encode())
+        print(<span class="s">"reply:"</span>, say)</pre>
+    <div class="stack">
+      <div class="kicker">lab · the laptop</div>
+      <h2>A table today, a language model later.</h2>
+      <p class="small">Change PORT to your board's port. Find it in the Arduino IDE's Tools → Port menu.</p>
+      <p class="small">Low confidence turns the LED purple: "ask, don't act" from Class 28.</p>
+    </div>
+  </div>
+  <div class="cue">The REPLIES lookup is the one function that a language model (on the laptop or via a cloud API) would replace in the project. The script uses only the Python standard library plus pyserial.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-t="Worksheet" data-act="lab">
+  <div>
+    <div class="kicker">lab · worksheet</div>
+    <h2>Measured, broken, redesigned.</h2>
+    <div class="wrow" style="grid-template-columns:repeat(3,1fr)"><div class="wbox" style="min-height:190px"><div class="wk">A · it works</div><div class="wq">which colours did you see, for which words?</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · round trip</div><div class="wq">smallest / typical / largest of 10, in ms</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · script stopped</div><div class="wq">what did the user see, and after how long?</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · DELAY = 1.5</div><div class="wq">what happened, and why?</div></div><div class="wbox" style="min-height:190px"><div class="wk">design</div><div class="wq">what should the board do locally for your project's most important command?</div></div><div class="wbox" style="min-height:190px"><div class="wk">message</div><div class="wq">write your project's real CMD line: which fields, and why</div></div></div>
+  </div>
+  <div class="cue">Expect round trips of a few to a few tens of milliseconds over USB serial on most laptops; check what your boards report. With DELAY 1.5 the board times out at 1 s and goes amber, then the late ACK arrives and changes the LED anyway: a nice discussion of stale replies, and why the sequence number matters.</div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-t="Exit ticket" data-act="closing">
+  <div class="center">
+    <div class="kicker">exit ticket · on paper, before you leave</div>
+    <h2 style="font-size:44px;max-width:32ch;margin:0 auto">Which basic architecture is your project, and what would make you move to a more complex one?</h2>
+    <p class="small frag" style="margin-top:30px">Next class: <strong>complex application architectures and design patterns</strong>. Many devices, fleets and hierarchies.</p>
+  </div>
+  <div class="cue">Good answers name the shape (device + laptop with an on-board fallback, for most teams) and a concrete trigger: many rooms or many devices, a need for history across users, or a model too big for any one helper.</div>
+</section>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  window.addEventListener('resize',fit); fit();
+
+  var deck=document.getElementById('deck');
+  deck.appendChild(document.getElementById('slides').content.cloneNode(true));
+  var slides=Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length,i=0,f=0;
+
+  var rail=document.getElementById('rail'), jl=document.getElementById('jumplist');
+  slides.forEach(function(s,k){
+    rail.appendChild(document.createElement('i'));
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+(s.dataset.t||'');
+    li.onclick=function(){ i=k;f=0;paint(); document.getElementById('jump').classList.remove('open'); };
+    jl.appendChild(li);
+  });
+  var ticks=rail.children, count=document.getElementById('count'), actlab=document.getElementById('actlab');
+
+  function frags(){ return Array.prototype.slice.call(slides[i].querySelectorAll('.frag')); }
+  function stopVideos(){
+    slides.forEach(function(s,k){ if(k!==i){ s.querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src===undefined) fr.dataset.src=fr.src;
+      if(fr.src!=='about:blank') fr.src='about:blank'; }); } });
+    slides[i].querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src && fr.src==='about:blank') fr.src=fr.dataset.src; });
+  }
+  function paint(){
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    for(var k=0;k<N;k++) ticks[k].className = k<i?'done':(k===i?'here':'');
+    count.textContent=String(i+1).padStart(2,'0')+' / '+N;
+    actlab.textContent=slides[i].dataset.act||'';
+    frags().forEach(function(el,k){ el.classList.toggle('shown',k<f); });
+    stopVideos();
+  }
+  function next(){ var n=frags().length; if(f<n){f++;paint();return;} if(i<N-1){i++;f=0;paint();} }
+  function prev(){ if(f>0){f--;paint();return;} if(i>0){i--;f=slides[i].querySelectorAll('.frag').length;paint();} }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key,t=e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA') return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+    else if(k==='Home'){i=0;f=0;paint();}
+    else if(k==='End'){i=N-1;f=0;paint();}
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(k==='n'||k==='N'){document.body.classList.toggle('cues');}
+    else if(k==='o'||k==='O'){document.getElementById('jump').classList.toggle('open');}
+    else if(k==='Escape'){document.getElementById('jump').classList.remove('open');}
+  });
+  var swallowClick=false;
+  document.addEventListener('click',function(e){
+    swallowClick = !!(e.target.closest('.panel')||e.target.closest('#jump')||e.target.closest('button')||e.target.closest('svg')||e.target.closest('a')||e.target.closest('.vidwrap')||e.target.closest('.timer')||e.target.closest('pre'));
+  },true);
+  document.addEventListener('click',function(e){
+    if(swallowClick){ swallowClick=false; return; }
+    if(e.clientX<window.innerWidth*0.26) prev(); else next();
+  });
+
+  /* chooser */
+  var ACG=[['privacy',3],['offline',3],['low cost',3],['flexibility',2],['latency',3],['big models',2]];
+  var ACA=[['standalone','#146b5c',[5,5,5,1,5,1]],['device + phone','#23408f',[4,3,4,3,4,3]],['device + laptop','#4b5057',[4,3,3,4,4,4]],['device + cloud','#b06a12',[2,1,3,5,2,5]]];
+  function achDraw(p){
+    var w=[].map.call(p.querySelectorAll('.achs input'),function(x){return +x.value;});
+    p.querySelectorAll('.achs b').forEach(function(b,k){ b.textContent=w[k]; });
+    var tot=w.reduce(function(a,b){return a+b;},0)||1;
+    var res=ACA.map(function(a){ var sc=0; a[2].forEach(function(v,k){ sc+=v*w[k]; }); return [a,sc/(5*tot)]; });
+    var order=res.slice().sort(function(x,y){return y[1]-x[1];});
+    p.querySelector('.achbars').innerHTML=order.map(function(r,k){ return '<div class="ab"><span style="color:'+r[0][1]+'">'+(k+1)+'. '+r[0][0]+'</span><div class="tr"><div class="fl" style="width:'+Math.round(r[1]*100)+'%;background:'+r[0][1]+'"></div></div><b>'+Math.round(r[1]*100)+'</b></div>'; }).join('');
+    var top=order[0][0], contrib=ACG.map(function(g,k){ return [g[0], w[k]*top[2][k], top[2][k]]; }).sort(function(x,y){return y[1]-x[1];});
+    var weak=ACG.map(function(g,k){ return [g[0], w[k]*(5-top[2][k]), top[2][k]]; }).sort(function(x,y){return y[1]-x[1];})[0];
+    p.querySelector('.achwhy').innerHTML='<strong>'+top[0]+'</strong> wins on '+contrib[0][0]+' and '+contrib[1][0]+'.'+(weak[1]>0&&weak[2]<=3?' Its weak spot for you: <strong>'+weak[0]+'</strong>; design around it.':'');
+  }
+  deck.querySelectorAll('.ach').forEach(function(p){
+    p.querySelector('.achs').innerHTML=ACG.map(function(g){ return '<div class="sr"><span>'+g[0]+'</span><input type="range" min="0" max="5" step="1" value="'+g[1]+'"><b></b></div>'; }).join('');
+    p.querySelectorAll('.achs input').forEach(function(x){ x.addEventListener('input',function(){ achDraw(p); }); }); achDraw(p); });
+  /* link calculator */
+  var LINKS=[['USB serial',11500,2,0,'#146b5c'],['Bluetooth LE',10000,15,10,'#23408f'],['Wi-Fi · local HTTP',1000000,10,300,'#4b5057'],['Wi-Fi · cloud MQTT',1000000,100,60,'#b06a12']];
+  function mlDraw(p){
+    var m=+p.querySelector('.mlb button.sel').dataset.m;
+    var rows=LINKS.map(function(l){ return [l, l[2]+(m+l[3])/l[1]*1000]; }), mx=Math.max.apply(null,rows.map(function(r){return r[1];}));
+    p.querySelector('.mltab').innerHTML=rows.map(function(r){ var t=r[1]; return '<div class="lr"><span>'+r[0][0]+'</span><div class="tr"><div class="fl" style="width:'+Math.max(1,t/mx*100).toFixed(1)+'%;background:'+r[0][4]+'"></div></div><b>'+(t<10?t.toFixed(1):Math.round(t).toLocaleString('en-IN'))+' ms</b></div>'; }).join('');
+    var usb=rows[0][1], v=p.querySelector('.cverdict');
+    if(m<=100){ v.style.color='var(--ok)'; v.textContent='Small messages: every link is quick enough, and the fixed delay (not the size) decides the time.'; }
+    else if(m<=2000){ v.style.color='var(--amber)'; v.textContent='Features: fine on Wi-Fi, noticeable on serial and BLE.'; }
+    else { v.style.color='var(--fail)'; v.textContent='Raw audio: '+(usb/1000).toFixed(1)+' s per second of sound over serial, and BLE is worse. Send results, not raw data.'; }
+  }
+  deck.querySelectorAll('.mlink').forEach(mlDraw);
+  /* failure explorer */
+  var FX=[
+   [['Nothing changes: there is no helper.','No helper, nothing to design here. The cost was paid up front: only what fits on the board.'],
+    ['Nothing changes.','Already offline by design.'],
+    ['Nothing changes.','No services to be slow.'],
+    ['Nothing changes.','Updates come only through firmware (Class 32).'],
+    ['A second or two of nothing, then normal service.','Start fast; save learned values in flash so a reboot loses nothing (Class 32).']],
+   [['Phone left in another room: settings and replies stop; the board alone may do nothing.','Keep the essential commands on the board; the phone adds extras, never the core.'],
+    ['Phone keeps its Bluetooth link; cloud features on the phone stop.','Cache the last replies on the phone; label online-only features in the app.'],
+    ['The app takes 3 s to answer; the user repeats the command.','Acknowledge at once on the board ("heard you" light), then act when the reply arrives (Class 28).'],
+    ['The phone OS kills the app in the background: commands vanish.','Design for a sleeping app: the board queues or handles essentials itself.'],
+    ['The phone must reconnect; a few seconds of nothing.','Reconnect automatically; show a "connecting" LED state.']],
+   [['Laptop asleep or unplugged: no replies.','On-board offline table for essentials, amber light for "handled locally" (today\'s lab).'],
+    ['Local link still works; a cloud language model behind the laptop does not.','Run the language step on the laptop, or fall back to a fixed table on the laptop.'],
+    ['Replies arrive after the user has given up.','A timeout on the board, then fall back; ignore stale replies by sequence number.'],
+    ['The laptop script expects a new message format; old boards are ignored.','Version every message ("v1"); accept old versions for a while.'],
+    ['The serial link drops and returns; the laptop must reopen it.','Reopen the port automatically; the board repeats unanswered commands once.']],
+   [['Cloud outage: the device can do nothing at all.','An on-board fallback for the essential commands, or this architecture is wrong for safety-critical uses.'],
+    ['Same as an outage, for every home whose router is down.','Same fallback; queue non-urgent events and send later.'],
+    ['Every command takes over 3 s; the product feels broken.','Answer locally first, enrich from the cloud when it arrives; set a firm timeout.'],
+    ['The API changes or its price rises; every device is affected at once.','Version the API, keep the device logic independent of one provider, plan for switching.'],
+    ['Reconnect to Wi-Fi and the cloud: many seconds of nothing.','Keep Wi-Fi credentials in flash; show a clear "connecting" state; handle essentials offline.']]];
+  function fxDraw(p){
+    var a=+p.querySelector('.fxa button.sel').dataset.a, f=+p.querySelector('.fxf button.sel').dataset.f;
+    p.querySelector('.fxsee').textContent=FX[a][f][0]; p.querySelector('.fxfix').textContent=FX[a][f][1];
+  }
+  deck.querySelectorAll('.fex2').forEach(fxDraw);
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.mlb button, .fxa button, .fxf button'); if(!b) return; b.blur();
+    b.parentNode.querySelectorAll('button').forEach(function(q){q.classList.remove('sel');}); b.classList.add('sel');
+    var p=b.closest('.mlink'); if(p){ mlDraw(p); return; } fxDraw(b.closest('.fex2'));
+  });
+
+  var tmr=null;
+  function tset(el,secs){ el.dataset.left=secs; var m=Math.floor(secs/60), q=secs%60;
+    el.querySelector('.tdisp').textContent=String(m).padStart(2,'0')+':'+String(q).padStart(2,'0');
+    el.classList.toggle('done',secs<=0); }
+  deck.querySelectorAll('.timer').forEach(function(el){ tset(el,+el.dataset.secs); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.timer button'); if(!b) return;
+    var el=b.closest('.timer'), go=el.querySelector('button[data-a="go"]'); b.blur();
+    if(b.dataset.a==='reset'){ clearInterval(tmr); tmr=null; go.textContent='start'; tset(el,+el.dataset.secs); return; }
+    if(tmr){ clearInterval(tmr); tmr=null; go.textContent='start'; return; }
+    go.textContent='pause';
+    tmr=setInterval(function(){ var l=+el.dataset.left-1; tset(el,Math.max(l,0)); if(l<=0){ clearInterval(tmr); tmr=null; go.textContent='start'; } },1000);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

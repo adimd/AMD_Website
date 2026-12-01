@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 44 · Evaluation Techniques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --letterbox:#e6e4de; --stage:#faf9f6; --card:#ffffff;
+  --ink:#15171b; --body:#4b5057; --soft:#8b9096;
+  --rule:#e2e0d9; --rule2:#c6c3ba;
+  --accent:#23408f; --accent-soft:#eaeef7;
+  --fail:#a8231f; --fail-soft:#fbeeed;
+  --ok:#146b5c; --ok-soft:#e6f1ee;
+  --amber:#b06a12; --amber-soft:#fbf0dc;
+  --display:'Fraunces',Georgia,serif;
+  --sans:'Source Sans 3',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--letterbox);font-family:var(--sans);color:var(--body);-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;top:50%;left:50%;width:1600px;height:900px;transform-origin:50% 50%;
+  background:var(--stage);box-shadow:0 24px 70px rgba(20,22,28,.16);overflow:hidden}
+.slide{position:absolute;inset:0;padding:60px 84px 92px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex;animation:rise .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.eyebrow{position:absolute;top:28px;left:84px;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);z-index:5}
+.eyebrow b{color:var(--accent);font-weight:400}
+.act{position:absolute;top:28px;right:84px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rule2);z-index:5}
+#rail{position:absolute;left:84px;right:84px;bottom:32px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:5}
+#rail i{flex:1;height:3px;background:var(--rule);border-radius:2px;transition:.22s}
+#rail i.done{background:var(--rule2)} #rail i.here{background:var(--accent);height:10px}
+#count{position:absolute;right:84px;bottom:54px;font-family:var(--mono);font-size:13px;color:var(--soft);z-index:5}
+#help{position:absolute;left:84px;bottom:54px;font-family:var(--mono);font-size:12px;color:#adb1b6;letter-spacing:.08em;z-index:5}
+
+.kicker{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:78px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+h2{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.015em;color:var(--ink);margin-bottom:18px}
+p{font-size:23px;line-height:1.45;max-width:36ch}
+p+p{margin-top:12px}
+.big{font-size:29px;line-height:1.32;color:var(--ink);font-weight:300;max-width:30ch}
+.small{font-size:18px;line-height:1.5;color:var(--soft);max-width:62ch}
+strong{color:var(--ink);font-weight:700} em{font-style:italic;color:var(--ink)}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink)}
+code{font-family:var(--mono);font-size:.87em;color:var(--accent);background:var(--accent-soft);padding:.05em .3em;border-radius:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.stack>*+*{margin-top:12px}
+.center{text-align:center;align-items:center}
+.center p,.center .big{margin-left:auto;margin-right:auto}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:18px 20px}
+.panel .lab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:10px}
+.panel p{max-width:none}
+
+.rem{background:var(--card);border:1px solid var(--rule2);border-left:4px solid var(--accent);
+  border-radius:9px;padding:14px 18px;margin-top:14px}
+.rem .h{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rem ul{list-style:none}
+.rem li{font-size:18.5px;line-height:1.42;color:var(--ink);padding:4px 0 4px 18px;position:relative}
+.rem li::before{content:'';position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--rule2)}
+.rem.red{border-left-color:var(--fail)} .rem.red .h{color:var(--fail)}
+.rem.green{border-left-color:var(--ok)} .rem.green .h{color:var(--ok)}
+
+.big-n{font-family:var(--display);font-size:60px;font-weight:600;color:var(--accent);line-height:1}
+.big-n.red{color:var(--fail)} .big-n.green{color:var(--ok)}
+.nlab{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.ngrid{display:grid;gap:20px;text-align:center}
+.ngrid .cellx{border-top:2px solid var(--rule2);padding-top:14px}
+
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+table.dt th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:12px 22px;border-bottom:1px solid var(--rule);text-align:right}
+table.dt td{padding:10px 22px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt tr:last-child td{border-bottom:none}
+/* text tables (added for this deck, same palette) */
+table.dt.txt th,table.dt.txt td{text-align:left}
+table.dt.txt td{font-family:var(--sans);font-size:18px;color:var(--body);padding:8px 20px}
+table.dt.txt td:first-child{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.eq{font-family:var(--mono);font-size:26px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 22px;display:inline-block}
+.eq .v{color:var(--accent);font-weight:700}
+
+/* video hook (added for this deck) */
+.vid{width:1088px;height:612px;border:0;border-radius:11px;background:#14181f;box-shadow:0 18px 40px rgba(20,22,28,.22);display:block}
+.vidwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.vidcap{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.vidcap a{color:var(--accent);text-decoration:none}
+
+/* term card (added) */
+.term-card{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.term-card .word{font-family:var(--display);font-size:56px;font-weight:600;color:var(--accent);line-height:1.05;letter-spacing:-.015em}
+.term-card .word small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin-top:12px;font-weight:400}
+
+/* chips for sorting (added) */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:7px 16px}
+.chip.dev{border-color:var(--ok);background:var(--ok-soft)}
+.chip.cld{border-color:var(--accent);background:var(--accent-soft)}
+.chip.mix{border-color:var(--amber);background:var(--amber-soft)}
+
+/* class 6 */
+pre{background:#14181f;border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;color:#d9dee6;box-shadow:0 10px 24px rgba(20,22,28,.18);overflow:hidden}
+pre .c{color:#7f8896} pre .k{color:#ff96a2} pre .s{color:#ffd47e} pre .f{color:#84d8ea}
+.river{position:relative;overflow:hidden;height:120px;border-radius:8px;background:#f2f1ec}
+.river .rv{position:absolute;left:0;top:0;animation:flow 9s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1680px)}}
+.river .now{position:absolute;right:40px;top:0;bottom:0;border-left:3px solid var(--fail);padding-left:8px;font-family:var(--mono);font-size:13px;color:var(--fail)}
+.rmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--soft);margin-top:6px}
+.calc{padding:20px 26px}
+.crow{display:grid;grid-template-columns:110px 1fr;align-items:center;padding:8px 0}
+.cl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.cb{display:flex;gap:8px;flex-wrap:wrap}
+.cb button,.rbtns button{height:42px;padding:0 18px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer}
+.cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.cformula{font-family:var(--mono);font-size:22px;color:var(--ink);background:var(--stage);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0}
+.cformula b{color:var(--accent)}
+.cbar{display:grid;grid-template-columns:200px 1fr 120px;align-items:center;gap:14px;margin-top:10px}
+.cbl{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.ctrack{height:26px;border-radius:6px;background:var(--rule);overflow:hidden}
+.cfill{height:100%;width:0;background:var(--ok);transition:width .35s ease}
+.cfill.over{background:var(--fail)}
+.cpct{font-family:var(--mono);font-size:16px;color:var(--ink);text-align:right}
+.cverdict{font-size:24px;font-weight:600;color:var(--ink);margin-top:16px}
+.rbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.rbtns button[data-r="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* class 3 */
+.rhead,.rrow{display:grid;grid-template-columns:170px 1fr 44px 1fr 44px 300px;align-items:center;gap:0}
+.rhead span{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:0 0 8px 4px}
+.rrow{margin-top:12px}
+.rlab{font-family:var(--mono);font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.1em}
+.rc{background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:12px 22px;font-size:20px;color:var(--ink);text-align:center}
+.rc.rr{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-family:var(--mono);font-weight:700}
+.rarr{text-align:center;font-size:26px;color:var(--soft)}
+.siggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sigp{padding:14px 18px}
+.sigp svg{display:block;width:100%;height:auto}
+.sigp .rate{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.tile .tk{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tile .tp{font-size:21px;color:var(--ink);font-weight:600;line-height:1.25;margin-top:8px;min-height:52px}
+.tile .ts{font-size:15px;color:var(--body);margin-top:6px}
+.tile .tl{display:flex;gap:6px;margin-top:12px}
+.bl{width:30px;height:30px;border-radius:7px;border:1px solid var(--rule2);font-family:var(--mono);font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--rule2)}
+.bl.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.ucard{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ucard .un{font-family:var(--display);font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.ucard .ut{font-size:20px;font-weight:600;color:var(--ink);margin-top:8px;line-height:1.25}
+.ucard .ud{font-size:16px;color:var(--body);margin-top:6px;line-height:1.35}
+.timer{display:flex;align-items:center;gap:18px;padding:12px 18px}
+.timer .tdisp{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--ink);min-width:150px}
+.timer.done .tdisp{color:var(--fail)}
+.timer button{height:38px;padding:0 16px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--ink);cursor:pointer;margin-left:6px}
+.timer button[data-a="go"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.wbox{border:2px dashed var(--rule2);border-radius:12px;padding:18px;min-height:300px;background:var(--stage)}
+.wbox .wk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.wbox .wq{font-size:18px;color:var(--soft);margin-top:10px;font-style:italic}
+.wbox.filled{border:1px solid var(--ok);border-top:5px solid var(--ok);background:var(--card)}
+.wbox.filled .wk{color:var(--ok)}
+.wbox.filled.blue{border-color:var(--accent)} .wbox.filled.blue .wk{color:var(--accent)}
+.wbox .wa{font-size:21px;color:var(--ink);margin-top:12px;line-height:1.35}
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ntile{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ntile .nb{font-family:var(--display);font-size:40px;font-weight:600;color:var(--accent);line-height:1.05}
+.ntile .nk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:8px}
+.ntile .ns{font-size:15px;color:var(--soft);margin-top:4px}
+
+/* class 44 */
+pre{line-height:1.36}
+.num{font-family:var(--mono);font-size:18px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.lkp{padding:14px 22px}
+.lkp .cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.lkres .big-n{font-size:64px}
+.lkres p{font-size:19px}
+.big-n.red{color:var(--fail)}
+svg text{font-family:'JetBrains Mono',monospace}
+.frag{opacity:0;transition:opacity .28s ease}
+.frag.shown{opacity:1}
+.cue{position:absolute;left:84px;right:84px;bottom:78px;display:none;padding:11px 15px;border-left:4px solid var(--fail);
+  background:var(--fail-soft);color:#8a2420;font-size:17px;line-height:1.4;font-style:italic;z-index:6}
+body.cues .cue{display:block}
+
+#jump{position:absolute;inset:0;z-index:20;background:rgba(250,249,246,.985);display:none;padding:52px 84px}
+#jump.open{display:block}
+#jump h4{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:14px;font-weight:400}
+#jump ol{list-style:none;columns:2;column-gap:60px}
+#jump li{padding:5px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:17px;color:var(--body);display:flex;gap:14px;break-inside:avoid}
+#jump li:hover{color:var(--accent)} #jump li span{font-family:var(--mono);font-size:.72em;color:var(--soft);width:36px}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.frag{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="eyebrow">Edge AI &nbsp;·&nbsp; <b>Class 44</b></div>
+  <div class="act" id="actlab"></div>
+  <div id="deck"></div>
+  <div id="rail"></div>
+  <div id="count"></div>
+  <div id="help">← → &nbsp;·&nbsp; o index &nbsp;·&nbsp; n notes &nbsp;·&nbsp; f full</div>
+  <div id="jump"><h4>Class 44 · running order</h4><ol id="jumplist"></ol></div>
+</div>
+
+<template id="slides">
+<!-- 01 -->
+<section class="slide" data-t="Title" data-act="opening">
+  <div>
+    <div class="kicker">class 44 · unit V · techniques for evaluation · evaluation and responsible AI</div>
+    <h1>Your test set<br>is lying to you.</h1>
+    <p class="big" style="margin-top:26px;max-width:46ch">Class 31 chose what to measure. Today: how to measure it honestly. Splits that do not leak, error bars, stress tests, field tests, and evaluation that asks who the system fails.</p>
+  </div>
+  <div class="cue">Theory runs to slide 14; the Colab lab is one block at the end (slides 15 to 18). No board needed. Every dataset in this deck is synthetic, generated for teaching.</div>
+</section>
+
+<!-- 02 -->
+<section class="slide" data-t="Recall" data-act="opening">
+  <div>
+    <div class="kicker">last class's exit ticket</div>
+    <h2>Three metrics your demo will report, with a target each.</h2>
+    <table class="dt txt" style="width:100%;max-width:1150px">
+      <tr><th style="width:34%">metric</th><th style="width:26%">example target</th><th>why it matters</th></tr>
+      <tr class="frag"><td>command accuracy on new speakers</td><td>≥ 90%</td><td>does it understand people it never heard?</td></tr>
+      <tr class="frag"><td>false wake-ups per hour</td><td>≤ 1 per hour</td><td>does it stay quiet when it should?</td></tr>
+      <tr class="frag"><td>worst-case latency (p95)</td><td>≤ 500 ms</td><td>does it feel instant?</td></tr>
+    </table>
+    <p class="frag" style="margin-top:18px;max-width:72ch">A target is only as good as the test behind it. "90%" measured the wrong way can mean 60% in the room.</p>
+  </div>
+  <div class="cue">Example targets for a voice-command project, not requirements. Take two teams' answers first; ask each how they will measure the number.</div>
+</section>
+
+<!-- 03 -->
+<section class="slide" data-t="98% in the lab, 76% in the room" data-act="the hook">
+  <div>
+    <div class="kicker">the hook · same model, same data, two ways to test it</div>
+    <h2>How can one model score 98% and 76% on the same recordings?</h2>
+    <div class="ngrid" style="grid-template-columns:1fr 1fr;gap:30px;margin-top:10px">
+      <div class="cellx frag"><div class="big-n" style="font-size:72px">98%</div><div class="nlab">test clips shuffled randomly from all 12 speakers</div></div>
+      <div class="cellx frag"><div class="big-n red" style="font-size:72px">76%</div><div class="nlab">test speakers never seen in training</div></div>
+    </div>
+    <p class="frag" style="margin-top:22px;max-width:74ch">The first test let the model recognise <strong>voices</strong> it had already heard. Your users will be new voices. Slide 5 lets you watch it happen.</p>
+  </div>
+  <div class="cue">These are the numbers the lab notebook produces on its synthetic data (k-NN, 12 speakers). Ask: which number would you put in your report? Which one would a user experience?</div>
+</section>
+
+<!-- 04 -->
+<section class="slide" data-t="Three piles of data" data-act="splits">
+  <div>
+    <h2>Train, validate, test: and the test pile is touched once.</h2>
+    <svg viewBox="0 0 1380 150" width="100%" height="150">
+      <rect x="0" y="30" width="820" height="80" rx="10" fill="#e6f1ee" stroke="#146b5c" stroke-width="2"/><text x="410" y="66" font-size="20" text-anchor="middle" font-weight="700" fill="#146b5c">train · ~70%</text><text x="410" y="92" font-size="14" text-anchor="middle" fill="#4b5057">the model learns from these</text>
+      <rect x="830" y="30" width="250" height="80" rx="10" fill="#eaeef7" stroke="#23408f" stroke-width="2"/><text x="955" y="66" font-size="20" text-anchor="middle" font-weight="700" fill="#23408f">validate · ~15%</text><text x="955" y="92" font-size="14" text-anchor="middle" fill="#4b5057">choose settings, thresholds</text>
+      <rect x="1090" y="30" width="290" height="80" rx="10" fill="#fbeceb" stroke="#a8231f" stroke-width="2"/><text x="1235" y="66" font-size="20" text-anchor="middle" font-weight="700" fill="#a8231f">test · ~15%</text><text x="1235" y="92" font-size="14" text-anchor="middle" fill="#4b5057">locked away until the end</text>
+    </svg>
+    <table class="dt txt frag" style="width:100%;margin-top:8px">
+      <tr><th style="width:30%">split by…</th><th>so that the test contains only…</th></tr>
+      <tr><td>speaker</td><td>voices the model never heard</td></tr>
+      <tr><td>session or day</td><td>recordings from a different time, room and mood</td></tr>
+      <tr><td>device</td><td>a microphone board it was not trained on</td></tr>
+    </table>
+  </div>
+  <div class="cue">Class 31 named leakage; this is how to prevent it. Every time you look at the test score and change something, the test pile becomes a validation pile. Keep a final test set the team only runs once, just before the demo.</div>
+</section>
+
+<!-- 05 -->
+<section class="slide" data-t="Leakage, live" data-act="splits">
+  <div>
+    <div class="kicker">try it live · 6 speakers × 3 words, synthetic features</div>
+    <h2>Shuffle the clips, or hold out a speaker?</h2>
+    <div class="panel lkp">
+      <div class="crow" style="grid-template-columns:170px 1fr"><span class="cl">split</span><span class="cb"><button data-sp="rand" class="sel">random clips</button><button data-sp="spk">hold out speakers 5 and 6</button></span></div>
+      <div class="crow" style="grid-template-columns:170px 1fr 90px;gap:14px"><span class="cl">speaker accent</span><input type="range" class="lka" min="0" max="20" step="1" value="12"><span class="num lkav"></span></div>
+      <div class="split" style="grid-template-columns:1.2fr .8fr;gap:22px;align-items:center">
+        <svg viewBox="0 0 700 360" width="100%" class="lksvg"></svg>
+        <div class="lkres"></div>
+      </div>
+    </div>
+  </div>
+  <div class="cue">Each dot is one clip in a 2-feature space: colour is the word, the letter is the speaker. Every speaker shifts all their words the same way (their "accent"). A nearest-neighbour classifier is trained in the browser on the training dots and tested on the rest. With a random split, every test clip has a near-twin from the same speaker in training, so the score is inflated. Drag "speaker accent" to 0: the two splits agree, because speakers no longer differ.</div>
+</section>
+
+<!-- 06 -->
+<section class="slide" data-t="Cross-validation" data-act="splits">
+  <div>
+    <h2>One split is one roll of the dice. Rotate it.</h2>
+    <svg viewBox="0 0 1380 230" width="100%" height="230" id="kf"></svg>
+    <div class="split frag" style="gap:24px;margin-top:6px">
+      <div class="rem"><div class="h">k-fold</div><ul><li>Split into k groups; train on k − 1, test on the last; rotate; average. Every clip is tested exactly once.</li></ul></div>
+      <div class="rem green"><div class="h">leave-one-speaker-out</div><ul><li>Each fold is one speaker. The spread across folds shows who the model struggles with, not just the average.</li></ul></div>
+    </div>
+  </div>
+  <div class="cue">With 12 speakers, leave-one-speaker-out means 12 trainings: cheap for small edge models. The lab uses GroupKFold, which keeps every speaker's clips in one fold.</div>
+</section>
+
+<!-- 07 -->
+<section class="slide" data-t="How sure is 90%?" data-act="how sure">
+  <div>
+    <div class="kicker">try it live · you measured 90% · how many test clips was that?</div>
+    <h2>A number without an error bar is a guess.</h2>
+    <div class="panel calc cip">
+      <div class="crow" style="grid-template-columns:230px 1fr 110px;gap:16px"><span class="cl">test clips</span><input type="range" class="cin" min="0" max="10" step="1" value="2"><span class="num cinv"></span></div>
+      <div class="crow" style="grid-template-columns:230px 1fr 110px;gap:16px"><span class="cl">measured accuracy</span><input type="range" class="cia" min="60" max="99" step="1" value="90"><span class="num ciav"></span></div>
+      <svg viewBox="0 0 1300 170" width="100%" class="cisvg"></svg>
+      <div class="cverdict"></div>
+    </div>
+  </div>
+  <div class="cue">The interval is the usual 95% approximation, accuracy ± 1.96 × √(p(1 − p) ÷ n), clipped to 0–100%. It is only a guide for small n; the lab uses the bootstrap instead, which needs no formula. Rule of thumb: with 100 clips, differences under about 5 points between two models may be luck.</div>
+</section>
+
+<!-- 08 -->
+<section class="slide" data-t="The bootstrap" data-act="how sure">
+  <div>
+    <h2>The bootstrap: re-draw your test set a thousand times.</h2>
+    <svg viewBox="0 0 1380 230" width="100%" height="230" id="bs"></svg>
+    <p class="frag" style="max-width:76ch">Take the list of right/wrong answers. Draw the same number at random, with replacement. Score it. Repeat 1,000 times. The middle 95% of those scores is your interval. Four lines of Python; the lab does it.</p>
+  </div>
+  <div class="cue">The histogram is drawn from a synthetic test set of 200 clips at 85% accuracy, resampled 1,000 times in the browser each time the deck loads. The bootstrap works for any metric: false accepts per hour, per-speaker recall, F1.</div>
+</section>
+
+<!-- 09 -->
+<section class="slide" data-t="Stress it" data-act="stress">
+  <div>
+    <div class="kicker">try it live · two models, equal in a quiet room</div>
+    <h2>Turn up the noise. Do they still look equal?</h2>
+    <div class="panel calc rbp">
+      <div class="crow" style="grid-template-columns:230px 1fr 110px;gap:16px"><span class="cl">signal-to-noise ratio</span><input type="range" class="rbs" min="-5" max="30" step="1" value="30"><span class="num rbsv"></span></div>
+      <svg viewBox="0 0 1300 270" width="100%" class="rbsvg"></svg>
+      <div class="cverdict"></div>
+    </div>
+  </div>
+  <div class="cue">Synthetic curves. SNR (signal-to-noise ratio) in decibels: 30 dB is a quiet room, 10 dB a busy kitchen, 0 dB the noise as loud as the voice. A stress test adds noise at fixed SNRs to the test clips and plots the curve. Also vary distance, microphone and speaker group. Augmenting training data with the same noise is the usual fix, but test with noise the model has never seen.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="Tests beyond the test set" data-act="stress">
+  <div>
+    <h2>Five tests your normal test set cannot do.</h2>
+    <div class="ntiles" style="grid-template-columns:repeat(5,1fr)">
+      <div class="ntile frag"><div class="nb" style="font-size:26px">soak test</div><div class="ns">hours of ordinary household audio with no commands: count false wake-ups per hour</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">on-device benchmark</div><div class="ns">latency, memory, energy on the real board; MLPerf Tiny is the standard version</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">shadow mode</div><div class="ns">new model runs silently beside the old one in the field; compare, don't act</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">A/B test</div><div class="ns">some users get model A, some B; compare real outcomes</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:26px">user study</div><div class="ns">real people do real tasks: success, retries, frustration</div></div>
+    </div>
+    <p class="frag" style="margin-top:20px;max-width:76ch">A soak test is the only honest way to measure false accepts per hour: 24 hours of audio gives a number; 2 minutes of test clips cannot.</p>
+  </div>
+  <div class="cue">MLPerf Tiny is the MLCommons benchmark suite for microcontroller-class inference (keyword spotting, visual wake words, image classification, anomaly detection). Shadow mode pairs well with Class 32's staged rollout.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="Who does it fail?" data-act="responsible evaluation">
+  <div>
+    <h2>Evaluation and responsible AI: disaggregate every number.</h2>
+    <svg viewBox="0 0 1380 260" width="100%" height="260" id="dg"></svg>
+    <p class="frag" style="max-width:76ch">A good average can hide a group the system fails. Report the number for each group that matters to your users, and the gap between the best and the worst.</p>
+  </div>
+  <div class="cue">Synthetic per-group figures. The groups that matter depend on the product: for the Help project, weak and elderly voices; for Pump, farm noise and local languages; for Robo, people speaking under stress. Link Class 26's "94% for whom?".</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-t="Write it down" data-act="responsible evaluation">
+  <div>
+    <h2>Model cards and datasheets: evaluation people can read.</h2>
+    <div class="split" style="gap:24px">
+      <div class="panel frag"><span class="lab" style="color:var(--accent)">model card</span><ul style="font-size:20px;margin-top:8px"><li>what it is for, and not for</li><li>how it was evaluated, on which data</li><li>results overall and per group, with intervals</li><li>known failures and limits</li></ul></div>
+      <div class="panel frag"><span class="lab" style="color:var(--ok)">datasheet for the dataset</span><ul style="font-size:20px;margin-top:8px"><li>who was recorded, with what consent</li><li>where, on which devices, in what noise</li><li>how it was labelled, and by whom</li><li>who is missing</li></ul></div>
+    </div>
+    <p class="frag" style="margin-top:18px;max-width:74ch">One page each. They turn "it works" into a claim someone else can check.</p>
+  </div>
+  <div class="cue">Model cards (Mitchell et al., 2019) and datasheets for datasets (Gebru et al., 2018/2021) are the usual names. The lab prints a short model card from its own results.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-t="Test the dangerous cases" data-act="responsible evaluation">
+  <div>
+    <h2>Evaluate safety and privacy behaviour, not just accuracy.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:32%">question</th><th>how to test it</th></tr>
+      <tr class="frag"><td>Does "emergency" or "stop" always work?</td><td>dedicated test set at low volume, in noise, from weak voices; report misses, not accuracy</td></tr>
+      <tr class="frag"><td>What happens offline?</td><td>pull the network mid-command; check the fallback table answers</td></tr>
+      <tr class="frag"><td>Does anything leave that should not?</td><td>log every byte sent for an hour; compare with the privacy promise (Class 26)</td></tr>
+      <tr class="frag"><td>Can someone make it misbehave?</td><td>red-team it: TV audio, a recording of the owner, similar-sounding words</td></tr>
+    </table>
+  </div>
+  <div class="cue">Red-teaming means a team deliberately tries to break the product. Keep it to behaviour the user would care about; no attack techniques needed. Help-project teams should treat a missed "emergency" as a failed demo, whatever the accuracy.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-t="Your evaluation plan" data-act="closing theory">
+  <div>
+    <div class="kicker">the course project · evaluation is 8 of the 40 marks</div>
+    <h2>A plan that would convince a sceptic.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ucard frag"><div class="un">1</div><div class="ut">honest split</div><div class="ud">test speakers who never appear in training</div></div>
+      <div class="ucard frag"><div class="un">2</div><div class="ut">error bars</div><div class="ud">a bootstrap interval on every headline number</div></div>
+      <div class="ucard frag"><div class="un">3</div><div class="ut">stress and soak</div><div class="ud">noise at three SNRs; an hour of no commands</div></div>
+      <div class="ucard frag"><div class="un">4</div><div class="ut">who it fails</div><div class="ud">per-group results and a one-page model card</div></div>
+    </div>
+  </div>
+  <div class="cue">The 8 marks for "evaluation and responsible AI" in the course project plan. End of theory: laptops open, Colab ready.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-t="Lab: evaluate honestly" data-act="lab">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+      <div><div class="kicker">lab · Colab · teams of four · no board</div><h2 style="margin-bottom:6px">One model, four honest tests, one model card.</h2></div>
+      <div class="panel timer" data-secs="1500"><span class="tdisp">25:00</span><span class="tb"><button data-a="go">start</button><button data-a="reset">reset</button></span></div>
+    </div>
+    <div class="ucards" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ucard"><div class="un">A</div><div class="ut">leakage</div><div class="ud">random split vs speakers held out (cells 1–2)</div></div>
+      <div class="ucard"><div class="un">B</div><div class="ut">error bars</div><div class="ud">bootstrap interval, then with only 40 clips (cell 3)</div></div>
+      <div class="ucard"><div class="un">C</div><div class="ut">stress and groups</div><div class="ud">accuracy as noise rises; per-speaker results (cell 4)</div></div>
+      <div class="ucard"><div class="un">D</div><div class="ut">model card</div><div class="ud">print it, then correct anything it overclaims (cell 5)</div></div>
+    </div>
+  </div>
+  <div class="cue">The data is synthetic: 12 made-up speakers, 4 words, 8 features per clip. Tested locally: the random split gives about 0.98, the speaker-held-out mean about 0.76, and individual speakers range from about 0.3 to about 0.97. Colab's scikit-learn may give slightly different decimals.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-t="Cells 1 and 2" data-act="lab">
+  <div class="split" style="grid-template-columns:1.55fr .45fr;align-items:center">
+    <pre style="font-size:13.5px"># Cell 1 · synthetic clips: 12 speakers × 4 words × 30 clips, 8 features each
+import numpy as np
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.model_selection import train_test_split, GroupKFold, cross_val_score
+
+rng = np.random.default_rng(0)
+WORDS = [&quot;on&quot;, &quot;off&quot;, &quot;up&quot;, &quot;down&quot;]
+centres = rng.normal(0, 1.0, (4, 8))          # what each word &quot;sounds like&quot;
+X, y, spk = [], [], []
+for s in range(12):
+    voice = rng.normal(0, 0.9, 8)              # each speaker shifts every word
+    for w in range(4):
+        for r in range(30):
+            X.append(centres[w] + voice + rng.normal(0, 0.45, 8))
+            y.append(w); spk.append(s)
+X, y, spk = np.array(X), np.array(y), np.array(spk)
+print(X.shape, &quot;clips from&quot;, len(set(spk)), &quot;speakers&quot;)
+
+# Cell 2 · random split vs speakers held out
+model = KNeighborsClassifier(n_neighbors=3)
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, random_state=1)
+model.fit(Xtr, ytr)
+print(&quot;random split accuracy:&quot;, round(model.score(Xte, yte), 3))
+scores = cross_val_score(model, X, y, groups=spk, cv=GroupKFold(n_splits=4))
+print(&quot;speaker-held-out, per fold:&quot;, scores.round(3), &quot; mean:&quot;, round(scores.mean(), 3))</pre>
+    <div class="stack"><div class="kicker">lab · cells 1–2</div><h2>Which number goes in your report?</h2><p class="small">Why is the random split so much higher? What did the model learn that it should not have?</p></div>
+  </div>
+  <div class="cue">The "voice" line is the speaker effect: it shifts every word a speaker says. A random split puts each speaker in both piles, so nearest neighbours find the same voice. GroupKFold keeps each speaker in one fold.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-t="Cells 3 to 5" data-act="lab">
+  <div class="split" style="grid-template-columns:1.55fr .45fr;align-items:center">
+    <pre style="font-size:12.5px"># Cell 3 · bootstrap 95% interval on new speakers 9, 10, 11
+test = spk &gt;= 9
+model.fit(X[~test], y[~test])
+correct = model.predict(X[test]) == y[test]
+def interval(c):
+    b = [rng.choice(c, len(c)).mean() for _ in range(1000)]
+    return np.percentile(b, [2.5, 97.5])
+lo, hi = interval(correct)
+print(f&quot;accuracy &#123;correct.mean():.3f&#125;  95% interval &#123;lo:.3f&#125;-&#123;hi:.3f&#125;  n=&#123;len(correct)&#125;&quot;)
+few = rng.choice(correct, 40, replace=False)
+lo, hi = interval(few)
+print(f&quot;only 40 clips: &#123;few.mean():.3f&#125;  interval &#123;lo:.3f&#125;-&#123;hi:.3f&#125;&quot;)
+
+# Cell 4 · stress test (noise) and per-speaker results
+for noise in [0.0, 0.5, 1.0, 1.5, 2.0]:
+    Xn = X[test] + rng.normal(0, noise, X[test].shape)
+    print(f&quot;added noise &#123;noise:.1f&#125;: accuracy &#123;model.score(Xn, y[test]):.3f&#125;&quot;)
+per = [(model.predict(X[test][spk[test] == s]) == y[test][spk[test] == s]).mean()
+       for s in range(9, 12)]
+for s, a in zip(range(9, 12), per):
+    print(f&quot;speaker &#123;s&#125;: &#123;a:.3f&#125;&quot;)
+
+# Cell 5 · a one-page model card, from your own numbers
+print(&quot;MODEL CARD · 4-word command model (k-NN, 8 features)&quot;)
+print(&quot;Intended use: on/off/up/down commands, one user, quiet room&quot;)
+print(f&quot;Tested on: 3 unseen speakers, &#123;len(correct)&#125; clips&quot;)
+print(f&quot;Accuracy: &#123;correct.mean():.2f&#125; (95% interval &#123;lo:.2f&#125;-&#123;hi:.2f&#125; for 40 clips)&quot;)
+print(f&quot;Worst speaker: &#123;min(per):.2f&#125;   best: &#123;max(per):.2f&#125;&quot;)
+print(&quot;Known limits: accuracy falls with noise; see Cell 4&quot;)</pre>
+    <div class="stack"><div class="kicker">lab · cells 3–5</div><h2>How sure, how robust, who fails?</h2><p class="small">How wide is the interval with 40 clips? Which speaker would you go and record more of?</p></div>
+  </div>
+  <div class="cue">The model card in cell 5 is deliberately thin. Ask teams to add one honest line under "known limits" from their own per-speaker and noise results.</div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-t="Worksheet" data-act="lab">
+  <div>
+    <div class="kicker">lab · worksheet</div>
+    <h2>Six answers, then do the same for your project.</h2>
+    <div class="wrow" style="grid-template-columns:repeat(3,1fr)"><div class="wbox" style="min-height:190px"><div class="wk">A · random split</div><div class="wq">accuracy</div></div><div class="wbox" style="min-height:190px"><div class="wk">A · speakers held out</div><div class="wq">mean, and the worst fold</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · 95% interval</div><div class="wq">all clips, then 40 clips</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · noise</div><div class="wq">noise level where accuracy drops below 0.5</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · worst speaker</div><div class="wq">accuracy, and what you would do about it</div></div><div class="wbox" style="min-height:190px"><div class="wk">D · model card</div><div class="wq">one line you added to known limits</div></div></div>
+  </div>
+  <div class="cue">The last step is the real one: each team writes which of these four tests it will run on its own project data before the demo.</div>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-t="Exit ticket" data-act="closing">
+  <div class="center">
+    <div class="kicker">exit ticket · on paper, before you leave</div>
+    <h2 style="font-size:44px;max-width:32ch;margin:0 auto">Which evaluation technique would most likely catch a problem your normal test set would miss, and why?</h2>
+    <p class="small frag" style="margin-top:30px">Next class: the last one. Putting the whole course together.</p>
+  </div>
+  <div class="cue">Strong answers name a specific problem: a speaker-held-out split catches voice memorisation; a soak test catches false wake-ups; a noise stress test catches the kitchen; per-group results catch the weak voice; an on-device benchmark catches the latency the laptop hid.</div>
+</section>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  window.addEventListener('resize',fit); fit();
+
+  var deck=document.getElementById('deck');
+  deck.appendChild(document.getElementById('slides').content.cloneNode(true));
+  var slides=Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length,i=0,f=0;
+
+  var rail=document.getElementById('rail'), jl=document.getElementById('jumplist');
+  slides.forEach(function(s,k){
+    rail.appendChild(document.createElement('i'));
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+(s.dataset.t||'');
+    li.onclick=function(){ i=k;f=0;paint(); document.getElementById('jump').classList.remove('open'); };
+    jl.appendChild(li);
+  });
+  var ticks=rail.children, count=document.getElementById('count'), actlab=document.getElementById('actlab');
+
+  function frags(){ return Array.prototype.slice.call(slides[i].querySelectorAll('.frag')); }
+  function stopVideos(){
+    slides.forEach(function(s,k){ if(k!==i){ s.querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src===undefined) fr.dataset.src=fr.src;
+      if(fr.src!=='about:blank') fr.src='about:blank'; }); } });
+    slides[i].querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src && fr.src==='about:blank') fr.src=fr.dataset.src; });
+  }
+  function paint(){
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    for(var k=0;k<N;k++) ticks[k].className = k<i?'done':(k===i?'here':'');
+    count.textContent=String(i+1).padStart(2,'0')+' / '+N;
+    actlab.textContent=slides[i].dataset.act||'';
+    frags().forEach(function(el,k){ el.classList.toggle('shown',k<f); });
+    stopVideos();
+  }
+  function next(){ var n=frags().length; if(f<n){f++;paint();return;} if(i<N-1){i++;f=0;paint();} }
+  function prev(){ if(f>0){f--;paint();return;} if(i>0){i--;f=slides[i].querySelectorAll('.frag').length;paint();} }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key,t=e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA') return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+    else if(k==='Home'){i=0;f=0;paint();}
+    else if(k==='End'){i=N-1;f=0;paint();}
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(k==='n'||k==='N'){document.body.classList.toggle('cues');}
+    else if(k==='o'||k==='O'){document.getElementById('jump').classList.toggle('open');}
+    else if(k==='Escape'){document.getElementById('jump').classList.remove('open');}
+  });
+  var swallowClick=false;
+  document.addEventListener('click',function(e){
+    swallowClick = !!(e.target.closest('.panel')||e.target.closest('#jump')||e.target.closest('button')||e.target.closest('svg')||e.target.closest('a')||e.target.closest('.vidwrap')||e.target.closest('.timer')||e.target.closest('pre'));
+  },true);
+  document.addEventListener('click',function(e){
+    if(swallowClick){ swallowClick=false; return; }
+    if(e.clientX<window.innerWidth*0.26) prev(); else next();
+  });
+
+  var R44=(function(){ var seed=44; return function(){ seed=(seed*16807)%2147483647; return seed/2147483647; }; })();
+  function g44(){ var u=R44()||1e-9, v=R44(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  /* leakage demo */
+  var LKC=[[-0.8,-0.4],[0.8,-0.4],[0,0.75]], LKS=[], LKN=[];
+  for(var q=0;q<6;q++){ LKS.push([g44(),g44()]); }
+  for(var q2=0;q2<6;q2++) for(var w=0;w<3;w++) for(var r=0;r<12;r++) LKN.push({s:q2,w:w,n:[g44()*0.2,g44()*0.2],rs:R44()});
+  var LCOL=['#146b5c','#23408f','#b06a12'];
+  function lkDraw(p){
+    var mode=p.querySelector('.cb button.sel').dataset.sp, acc=+p.querySelector('.lka').value/10; p.querySelector('.lkav').textContent=acc.toFixed(1);
+    var pts=LKN.map(function(d){ return {s:d.s,w:d.w,x:LKC[d.w][0]+LKS[d.s][0]*acc*0.8+d.n[0], y:LKC[d.w][1]+LKS[d.s][1]*acc*0.8+d.n[1], test: mode==='rand'? d.rs<0.33 : d.s>=4}; });
+    var tr=pts.filter(function(d){return !d.test;}), te=pts.filter(function(d){return d.test;}), ok=0;
+    te.forEach(function(d){ var best=1e9, bw=-1; tr.forEach(function(t){ var dd=(t.x-d.x)*(t.x-d.x)+(t.y-d.y)*(t.y-d.y); if(dd<best){best=dd;bw=t.w;} }); d.ok=(bw===d.w); if(d.ok) ok++; });
+    function X(v){ return 350+v*80; } function Y(v){ return 200-v*62; }
+    var o='<rect x="0" y="0" width="700" height="360" fill="#ffffff" stroke="#e2e0d9"/>';
+    pts.forEach(function(d){ var cx=Math.max(8,Math.min(692,X(d.x))), cy=Math.max(8,Math.min(352,Y(d.y)));
+      if(d.test) o+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="9" fill="none" stroke="'+(d.ok?LCOL[d.w]:'#a8231f')+'" stroke-width="'+(d.ok?2:3)+'"/>';
+      else o+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="6" fill="'+LCOL[d.w]+'" opacity=".55"/>'; });
+    ['on','off','up'].forEach(function(n,k){ o+='<circle cx="'+(20+k*80)+'" cy="18" r="7" fill="'+LCOL[k]+'"/><text x="'+(32+k*80)+'" y="23" font-size="14" fill="#4b5057">'+n+'</text>'; });
+    o+='<circle cx="290" cy="18" r="7" fill="none" stroke="#4b5057" stroke-width="2"/><text x="302" y="23" font-size="14" fill="#4b5057">test clip</text><circle cx="400" cy="18" r="7" fill="none" stroke="#a8231f" stroke-width="3"/><text x="412" y="23" font-size="14" fill="#a8231f">wrong</text>';
+    p.querySelector('.lksvg').innerHTML=o;
+    var a=Math.round(ok/te.length*100);
+    p.querySelector('.lkres').innerHTML='<div class="big-n'+(mode==='rand'?'':' red')+'">'+a+'%</div><p>'+(mode==='rand'?'Test clips come from the same 6 speakers as training: every test clip has a near-twin with the same voice.':'Speakers 5 and 6 were never heard in training: this is what a new user gets.')+'</p><p class="small">'+te.length+' test clips · nearest-neighbour classifier</p>';
+  }
+  deck.querySelectorAll('.lkp').forEach(function(p){ lkDraw(p); p.querySelector('.lka').addEventListener('input',function(){ lkDraw(p); }); });
+  /* k-fold diagram */
+  (function(){ var el=document.querySelector('#deck #kf'); if(!el) return; var o='';
+    for(var r=0;r<4;r++){ o+='<text x="0" y="'+(36+r*50)+'" font-size="15" fill="#4b5057">round '+(r+1)+'</text>';
+      for(var c=0;c<4;c++){ var t=c===r; o+='<rect x="'+(110+c*300)+'" y="'+(14+r*50)+'" width="290" height="36" rx="6" fill="'+(t?'#fbeceb':'#e6f1ee')+'" stroke="'+(t?'#a8231f':'#146b5c')+'"/><text x="'+(255+c*300)+'" y="'+(38+r*50)+'" font-size="15" text-anchor="middle" fill="'+(t?'#a8231f':'#146b5c')+'" font-weight="700">'+(t?'test':'train')+' · speakers '+(c*3+1)+'–'+(c*3+3)+'</text>'; } }
+    el.innerHTML=o; })();
+  /* confidence interval */
+  var CIN=[20,40,60,100,150,200,300,500,1000,2000,5000];
+  function ciDraw(p){
+    var n=CIN[+p.querySelector('.cin').value], a=+p.querySelector('.cia').value/100; p.querySelector('.cinv').textContent=n; p.querySelector('.ciav').textContent=Math.round(a*100)+'%';
+    var h=1.96*Math.sqrt(a*(1-a)/n), lo=Math.max(0,a-h), hi=Math.min(1,a+h);
+    function X(v){ return 60+(v-0.5)/0.5*1180; }
+    var o='<line x1="60" y1="90" x2="1240" y2="90" stroke="#c6c3ba"/>';
+    [0.5,0.6,0.7,0.8,0.9,1].forEach(function(v){ o+='<line x1="'+X(v)+'" y1="80" x2="'+X(v)+'" y2="100" stroke="#c6c3ba"/><text x="'+X(v)+'" y="126" font-size="14" text-anchor="middle" fill="#8b9096">'+Math.round(v*100)+'%</text>'; });
+    var l=Math.max(0.5,lo);
+    o+='<rect x="'+X(l)+'" y="70" width="'+Math.max(4,X(hi)-X(l))+'" height="40" rx="6" fill="#23408f" opacity=".2"/><circle cx="'+X(a)+'" cy="90" r="10" fill="#23408f"/>';
+    o+='<text x="'+X(l)+'" y="58" font-size="15" text-anchor="middle" fill="#23408f" font-weight="700">'+(lo*100).toFixed(0)+'%</text><text x="'+X(hi)+'" y="58" font-size="15" text-anchor="middle" fill="#23408f" font-weight="700">'+(hi*100).toFixed(0)+'%</text>';
+    o+='<text x="60" y="160" font-size="14" fill="#4b5057">the true accuracy is probably somewhere in the shaded band</text>';
+    p.querySelector('.cisvg').innerHTML=o;
+    var v=p.querySelector('.cverdict'), w=(hi-lo)*100; v.style.color= w>10?'var(--fail)':'var(--ok)';
+    v.textContent='"'+Math.round(a*100)+'%" really means anywhere from '+(lo*100).toFixed(0)+'% to '+(hi*100).toFixed(0)+'% ('+w.toFixed(0)+' points wide)'+(w>10?': too wide to compare two models.':': precise enough to compare.');
+  }
+  deck.querySelectorAll('.cip').forEach(function(p){ ciDraw(p); p.querySelectorAll('input').forEach(function(x){ x.addEventListener('input',function(){ ciDraw(p); }); }); });
+  /* bootstrap histogram */
+  (function(){ var el=document.querySelector('#deck #bs'); if(!el) return;
+    var n=200, c=[]; for(var k=0;k<n;k++) c.push(R44()<0.85?1:0);
+    var base=c.reduce(function(s,v){return s+v;},0)/n, bins=new Array(30).fill(0), vals=[];
+    for(var b=0;b<1000;b++){ var s=0; for(var k2=0;k2<n;k2++) s+=c[Math.floor(R44()*n)]; var m=s/n; vals.push(m); var ix=Math.floor((m-0.75)/0.2*30); if(ix>=0&&ix<30) bins[ix]++; }
+    vals.sort(function(a,b){return a-b;}); var lo=vals[25], hi=vals[974], mx=Math.max.apply(null,bins);
+    function X(v){ return 60+(v-0.75)/0.2*1200; }
+    var o='';
+    bins.forEach(function(h,k){ var x=60+k*40, bh=h/mx*150, mid=0.75+(k+0.5)/30*0.2; o+='<rect x="'+x+'" y="'+(170-bh)+'" width="36" height="'+bh+'" rx="3" fill="'+(mid>=lo&&mid<=hi?'#23408f':'#c6c3ba')+'" opacity=".85"/>'; });
+    [0.75,0.8,0.85,0.9,0.95].forEach(function(v){ o+='<text x="'+X(v)+'" y="194" font-size="14" text-anchor="middle" fill="#8b9096">'+Math.round(v*100)+'%</text>'; });
+    o+='<line x1="'+X(base)+'" y1="10" x2="'+X(base)+'" y2="172" stroke="#a8231f" stroke-width="2" stroke-dasharray="5 4"/><text x="'+(X(base)+8)+'" y="22" font-size="14" fill="#a8231f" font-weight="700">measured '+(base*100).toFixed(1)+'%</text>';
+    o+='<text x="60" y="222" font-size="14" fill="#4b5057">1,000 re-drawn test sets · blue = the middle 95%: '+(lo*100).toFixed(1)+'% to '+(hi*100).toFixed(1)+'%</text>';
+    el.innerHTML=o; })();
+  /* robustness */
+  function rbAcc(m,snr){ return m===0? 0.93/(1+Math.exp(-(snr-6)/3.2))+0.05 : 0.93/(1+Math.exp(-(snr-16)/2.6))+0.05; }
+  function rbDraw(p){
+    var snr=+p.querySelector('.rbs').value; p.querySelector('.rbsv').textContent=snr+' dB';
+    function X(v){ return 80+(v+5)/35*1160; } function Y(a){ return 230-a*210; }
+    var o='';
+    [0,0.25,0.5,0.75,1].forEach(function(a){ o+='<line x1="80" y1="'+Y(a)+'" x2="1240" y2="'+Y(a)+'" stroke="#e2e0d9"/><text x="70" y="'+(Y(a)+5)+'" font-size="13" text-anchor="end" fill="#8b9096">'+(a*100)+'%</text>'; });
+    [[0,'0 dB · noise as loud as voice','middle'],[10,'10 dB · kitchen','middle'],[30,'30 dB · quiet room','end']].forEach(function(t){ o+='<line x1="'+X(t[0])+'" y1="20" x2="'+X(t[0])+'" y2="230" stroke="#e2e0d9"/><text x="'+X(t[0])+'" y="252" font-size="13" text-anchor="'+t[2]+'" fill="#8b9096">'+t[1]+'</text>'; });
+    [[0,'#146b5c','model A'],[1,'#a8231f','model B']].forEach(function(m){ var d=''; for(var v=-5;v<=30;v+=0.5) d+=(v===-5?'M':'L')+X(v).toFixed(1)+' '+Y(rbAcc(m[0],v)).toFixed(1); o+='<path d="'+d+'" fill="none" stroke="'+m[1]+'" stroke-width="3"/><text x="'+(X(30)-6)+'" y="'+(Y(rbAcc(m[0],30))+(m[0]?22:-10))+'" font-size="15" text-anchor="end" fill="'+m[1]+'" font-weight="700">'+m[2]+'</text>'; });
+    o+='<line x1="'+X(snr)+'" y1="20" x2="'+X(snr)+'" y2="230" stroke="#23408f" stroke-width="2"/>';
+    [0,1].forEach(function(m){ o+='<circle cx="'+X(snr)+'" cy="'+Y(rbAcc(m,snr))+'" r="8" fill="'+(m?'#a8231f':'#146b5c')+'"/>'; });
+    p.querySelector('.rbsvg').innerHTML=o;
+    var a=rbAcc(0,snr), b=rbAcc(1,snr), v=p.querySelector('.cverdict');
+    v.style.color= Math.abs(a-b)<0.03?'var(--ok)':'var(--fail)';
+    v.textContent='At '+snr+' dB · model A '+Math.round(a*100)+'% · model B '+Math.round(b*100)+'%'+(Math.abs(a-b)<0.03?': indistinguishable here.':': a quiet-room test would never have shown this.');
+  }
+  deck.querySelectorAll('.rbp').forEach(function(p){ rbDraw(p); p.querySelector('.rbs').addEventListener('input',function(){ rbDraw(p); }); });
+  /* disaggregated */
+  (function(){ var el=document.querySelector('#deck #dg'); if(!el) return;
+    var G=[['overall',91,'#23408f'],['adult men',95,'#146b5c'],['adult women',93,'#146b5c'],['children',86,'#b06a12'],['over 70',79,'#b06a12'],['weak or breathless voice',64,'#a8231f']], o='';
+    G.forEach(function(g,k){ var y=10+k*40, w=g[1]/100*900; o+='<text x="300" y="'+(y+24)+'" font-size="17" text-anchor="end" fill="#15171b"'+(k===0?' font-weight="700"':'')+'>'+g[0]+'</text><rect x="320" y="'+y+'" width="'+w+'" height="30" rx="5" fill="'+g[2]+'" opacity=".85"/><text x="'+(330+w)+'" y="'+(y+22)+'" font-size="16" fill="'+g[2]+'" font-weight="700">'+g[1]+'%</text>'; });
+    el.innerHTML=o; })();
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.lkp .cb button'); if(!b) return; b.blur();
+    b.parentNode.querySelectorAll('button').forEach(function(q){q.classList.remove('sel');}); b.classList.add('sel'); lkDraw(b.closest('.lkp'));
+  });
+
+  var tmr=null;
+  function tset(el,secs){ el.dataset.left=secs; var m=Math.floor(secs/60), q=secs%60;
+    el.querySelector('.tdisp').textContent=String(m).padStart(2,'0')+':'+String(q).padStart(2,'0');
+    el.classList.toggle('done',secs<=0); }
+  deck.querySelectorAll('.timer').forEach(function(el){ tset(el,+el.dataset.secs); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.timer button'); if(!b) return;
+    var el=b.closest('.timer'), go=el.querySelector('button[data-a="go"]'); b.blur();
+    if(b.dataset.a==='reset'){ clearInterval(tmr); tmr=null; go.textContent='start'; tset(el,+el.dataset.secs); return; }
+    if(tmr){ clearInterval(tmr); tmr=null; go.textContent='start'; return; }
+    go.textContent='pause';
+    tmr=setInterval(function(){ var l=+el.dataset.left-1; tset(el,Math.max(l,0)); if(l<=0){ clearInterval(tmr); tmr=null; go.textContent='start'; } },1000);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

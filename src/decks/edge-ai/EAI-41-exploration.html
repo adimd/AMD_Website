@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class 41 · Exploration and the Lifecycle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --letterbox:#e6e4de; --stage:#faf9f6; --card:#ffffff;
+  --ink:#15171b; --body:#4b5057; --soft:#8b9096;
+  --rule:#e2e0d9; --rule2:#c6c3ba;
+  --accent:#23408f; --accent-soft:#eaeef7;
+  --fail:#a8231f; --fail-soft:#fbeeed;
+  --ok:#146b5c; --ok-soft:#e6f1ee;
+  --amber:#b06a12; --amber-soft:#fbf0dc;
+  --display:'Fraunces',Georgia,serif;
+  --sans:'Source Sans 3',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--letterbox);font-family:var(--sans);color:var(--body);-webkit-font-smoothing:antialiased}
+
+#stage{position:absolute;top:50%;left:50%;width:1600px;height:900px;transform-origin:50% 50%;
+  background:var(--stage);box-shadow:0 24px 70px rgba(20,22,28,.16);overflow:hidden}
+.slide{position:absolute;inset:0;padding:60px 84px 92px;display:none;flex-direction:column;justify-content:center}
+.slide.on{display:flex;animation:rise .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.eyebrow{position:absolute;top:28px;left:84px;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);z-index:5}
+.eyebrow b{color:var(--accent);font-weight:400}
+.act{position:absolute;top:28px;right:84px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rule2);z-index:5}
+#rail{position:absolute;left:84px;right:84px;bottom:32px;display:flex;gap:2px;align-items:flex-end;height:11px;z-index:5}
+#rail i{flex:1;height:3px;background:var(--rule);border-radius:2px;transition:.22s}
+#rail i.done{background:var(--rule2)} #rail i.here{background:var(--accent);height:10px}
+#count{position:absolute;right:84px;bottom:54px;font-family:var(--mono);font-size:13px;color:var(--soft);z-index:5}
+#help{position:absolute;left:84px;bottom:54px;font-family:var(--mono);font-size:12px;color:#adb1b6;letter-spacing:.08em;z-index:5}
+
+.kicker{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:12px}
+h1{font-family:var(--display);font-weight:600;font-size:78px;line-height:1.02;letter-spacing:-.02em;color:var(--ink)}
+h2{font-family:var(--display);font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.015em;color:var(--ink);margin-bottom:18px}
+p{font-size:23px;line-height:1.45;max-width:36ch}
+p+p{margin-top:12px}
+.big{font-size:29px;line-height:1.32;color:var(--ink);font-weight:300;max-width:30ch}
+.small{font-size:18px;line-height:1.5;color:var(--soft);max-width:62ch}
+strong{color:var(--ink);font-weight:700} em{font-style:italic;color:var(--ink)}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink)}
+code{font-family:var(--mono);font-size:.87em;color:var(--accent);background:var(--accent-soft);padding:.05em .3em;border-radius:4px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.stack>*+*{margin-top:12px}
+.center{text-align:center;align-items:center}
+.center p,.center .big{margin-left:auto;margin-right:auto}
+
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:18px 20px}
+.panel .lab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:10px}
+.panel p{max-width:none}
+
+.rem{background:var(--card);border:1px solid var(--rule2);border-left:4px solid var(--accent);
+  border-radius:9px;padding:14px 18px;margin-top:14px}
+.rem .h{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.rem ul{list-style:none}
+.rem li{font-size:18.5px;line-height:1.42;color:var(--ink);padding:4px 0 4px 18px;position:relative}
+.rem li::before{content:'';position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--rule2)}
+.rem.red{border-left-color:var(--fail)} .rem.red .h{color:var(--fail)}
+.rem.green{border-left-color:var(--ok)} .rem.green .h{color:var(--ok)}
+
+.big-n{font-family:var(--display);font-size:60px;font-weight:600;color:var(--accent);line-height:1}
+.big-n.red{color:var(--fail)} .big-n.green{color:var(--ok)}
+.nlab{font-family:var(--mono);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);margin-top:6px}
+.ngrid{display:grid;gap:20px;text-align:center}
+.ngrid .cellx{border-top:2px solid var(--rule2);padding-top:14px}
+
+table.dt{border-collapse:collapse;font-family:var(--mono);font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+table.dt th{font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:12px 22px;border-bottom:1px solid var(--rule);text-align:right}
+table.dt td{padding:10px 22px;text-align:right;border-bottom:1px solid var(--rule)}
+table.dt tr:last-child td{border-bottom:none}
+/* text tables (added for this deck, same palette) */
+table.dt.txt th,table.dt.txt td{text-align:left}
+table.dt.txt td{font-family:var(--sans);font-size:18px;color:var(--body);padding:8px 20px}
+table.dt.txt td:first-child{font-family:var(--mono);font-size:16px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+.eq{font-family:var(--mono);font-size:26px;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 22px;display:inline-block}
+.eq .v{color:var(--accent);font-weight:700}
+
+/* video hook (added for this deck) */
+.vid{width:1088px;height:612px;border:0;border-radius:11px;background:#14181f;box-shadow:0 18px 40px rgba(20,22,28,.22);display:block}
+.vidwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.vidcap{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+.vidcap a{color:var(--accent);text-decoration:none}
+
+/* term card (added) */
+.term-card{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.term-card .word{font-family:var(--display);font-size:56px;font-weight:600;color:var(--accent);line-height:1.05;letter-spacing:-.015em}
+.term-card .word small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft);margin-top:12px;font-weight:400}
+
+/* chips for sorting (added) */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:19px;color:var(--ink);background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:7px 16px}
+.chip.dev{border-color:var(--ok);background:var(--ok-soft)}
+.chip.cld{border-color:var(--accent);background:var(--accent-soft)}
+.chip.mix{border-color:var(--amber);background:var(--amber-soft)}
+
+/* class 6 */
+pre{background:#14181f;border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;color:#d9dee6;box-shadow:0 10px 24px rgba(20,22,28,.18);overflow:hidden}
+pre .c{color:#7f8896} pre .k{color:#ff96a2} pre .s{color:#ffd47e} pre .f{color:#84d8ea}
+.river{position:relative;overflow:hidden;height:120px;border-radius:8px;background:#f2f1ec}
+.river .rv{position:absolute;left:0;top:0;animation:flow 9s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1680px)}}
+.river .now{position:absolute;right:40px;top:0;bottom:0;border-left:3px solid var(--fail);padding-left:8px;font-family:var(--mono);font-size:13px;color:var(--fail)}
+.rmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--soft);margin-top:6px}
+.calc{padding:20px 26px}
+.crow{display:grid;grid-template-columns:110px 1fr;align-items:center;padding:8px 0}
+.cl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.cb{display:flex;gap:8px;flex-wrap:wrap}
+.cb button,.rbtns button{height:42px;padding:0 18px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--sans);font-size:18px;color:var(--ink);cursor:pointer}
+.cb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.cformula{font-family:var(--mono);font-size:22px;color:var(--ink);background:var(--stage);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:14px 0}
+.cformula b{color:var(--accent)}
+.cbar{display:grid;grid-template-columns:200px 1fr 120px;align-items:center;gap:14px;margin-top:10px}
+.cbl{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.ctrack{height:26px;border-radius:6px;background:var(--rule);overflow:hidden}
+.cfill{height:100%;width:0;background:var(--ok);transition:width .35s ease}
+.cfill.over{background:var(--fail)}
+.cpct{font-family:var(--mono);font-size:16px;color:var(--ink);text-align:right}
+.cverdict{font-size:24px;font-weight:600;color:var(--ink);margin-top:16px}
+.rbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.rbtns button[data-r="1"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* class 3 */
+.rhead,.rrow{display:grid;grid-template-columns:170px 1fr 44px 1fr 44px 300px;align-items:center;gap:0}
+.rhead span{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft);padding:0 0 8px 4px}
+.rrow{margin-top:12px}
+.rlab{font-family:var(--mono);font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.1em}
+.rc{background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:12px 22px;font-size:20px;color:var(--ink);text-align:center}
+.rc.rr{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-family:var(--mono);font-weight:700}
+.rarr{text-align:center;font-size:26px;color:var(--soft)}
+.siggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sigp{padding:14px 18px}
+.sigp svg{display:block;width:100%;height:auto}
+.sigp .rate{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.tile .tk{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.tile .tp{font-size:21px;color:var(--ink);font-weight:600;line-height:1.25;margin-top:8px;min-height:52px}
+.tile .ts{font-size:15px;color:var(--body);margin-top:6px}
+.tile .tl{display:flex;gap:6px;margin-top:12px}
+.bl{width:30px;height:30px;border-radius:7px;border:1px solid var(--rule2);font-family:var(--mono);font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--rule2)}
+.bl.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.ucards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.ucard{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ucard .un{font-family:var(--display);font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.ucard .ut{font-size:20px;font-weight:600;color:var(--ink);margin-top:8px;line-height:1.25}
+.ucard .ud{font-size:16px;color:var(--body);margin-top:6px;line-height:1.35}
+.timer{display:flex;align-items:center;gap:18px;padding:12px 18px}
+.timer .tdisp{font-family:var(--mono);font-size:44px;font-weight:700;color:var(--ink);min-width:150px}
+.timer.done .tdisp{color:var(--fail)}
+.timer button{height:38px;padding:0 16px;border:1px solid var(--rule2);background:var(--card);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--ink);cursor:pointer;margin-left:6px}
+.timer button[data-a="go"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.wbox{border:2px dashed var(--rule2);border-radius:12px;padding:18px;min-height:300px;background:var(--stage)}
+.wbox .wk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.wbox .wq{font-size:18px;color:var(--soft);margin-top:10px;font-style:italic}
+.wbox.filled{border:1px solid var(--ok);border-top:5px solid var(--ok);background:var(--card)}
+.wbox.filled .wk{color:var(--ok)}
+.wbox.filled.blue{border-color:var(--accent)} .wbox.filled.blue .wk{color:var(--accent)}
+.wbox .wa{font-size:21px;color:var(--ink);margin-top:12px;line-height:1.35}
+.ntiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ntile{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:10px;padding:16px 18px}
+.ntile .nb{font-family:var(--display);font-size:40px;font-weight:600;color:var(--accent);line-height:1.05}
+.ntile .nk{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-top:8px}
+.ntile .ns{font-size:15px;color:var(--soft);margin-top:4px}
+
+/* class 41 */
+.num{font-family:var(--mono);font-size:18px}
+input[type=range]{width:100%;accent-color:var(--accent);height:26px}
+.sv,.skp{padding:14px 22px}
+.sv .cb button.sel,.skb button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.sv .crow{display:grid;align-items:center;gap:10px}
+.svinfo,.skinfo{font-size:19px;margin-top:6px;min-height:28px}
+.rkrows{padding:12px 18px}
+.rkr{display:grid;grid-template-columns:1fr 150px 150px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:16px}
+.rkr label{font-family:var(--mono);font-size:11px;color:var(--soft);letter-spacing:.08em;display:block}
+.rkh{display:grid;grid-template-columns:1fr 150px 150px;gap:12px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);padding-bottom:6px}
+.rkorder .ro{display:grid;grid-template-columns:28px 1fr 46px;gap:10px;align-items:center;padding:7px 0;font-size:16px}
+.rkorder .bar{height:8px;border-radius:4px;background:var(--accent);margin-top:4px}
+.rkorder .ro b{font-family:var(--mono);color:var(--accent)}
+.rkorder .ro.top{color:var(--fail)}
+.rkorder .ro.top .bar{background:var(--fail)}
+svg text{font-family:'JetBrains Mono',monospace}
+.frag{opacity:0;transition:opacity .28s ease}
+.frag.shown{opacity:1}
+.cue{position:absolute;left:84px;right:84px;bottom:78px;display:none;padding:11px 15px;border-left:4px solid var(--fail);
+  background:var(--fail-soft);color:#8a2420;font-size:17px;line-height:1.4;font-style:italic;z-index:6}
+body.cues .cue{display:block}
+
+#jump{position:absolute;inset:0;z-index:20;background:rgba(250,249,246,.985);display:none;padding:52px 84px}
+#jump.open{display:block}
+#jump h4{font-family:var(--mono);font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:14px;font-weight:400}
+#jump ol{list-style:none;columns:2;column-gap:60px}
+#jump li{padding:5px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:17px;color:var(--body);display:flex;gap:14px;break-inside:avoid}
+#jump li:hover{color:var(--accent)} #jump li span{font-family:var(--mono);font-size:.72em;color:var(--soft);width:36px}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.frag{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="eyebrow">Edge AI &nbsp;·&nbsp; <b>Class 41</b></div>
+  <div class="act" id="actlab"></div>
+  <div id="deck"></div>
+  <div id="rail"></div>
+  <div id="count"></div>
+  <div id="help">← → &nbsp;·&nbsp; o index &nbsp;·&nbsp; n notes &nbsp;·&nbsp; f full</div>
+  <div id="jump"><h4>Class 41 · running order</h4><ol id="jumplist"></ol></div>
+</div>
+
+<template id="slides">
+<!-- 01 -->
+<section class="slide" data-t="Title" data-act="opening">
+  <div>
+    <div class="kicker">class 41 · unit V · developing edge AI applications · the workflow and exploration</div>
+    <h1>Look before<br>you model.</h1>
+    <p class="big" style="margin-top:26px;max-width:46ch">Class 30 was the inner loop: baseline, test, fix the data. Today is the whole lifecycle around it, and the stage most teams skip: exploring the problem and the signal before anyone trains anything.</p>
+  </div>
+  <div class="cue">Theory runs to slide 14; the Colab lab is one block at the end (slides 15 to 18). Students need a laptop with a microphone and Chrome; test the recording cell on a classroom laptop before class (microphone permission).</div>
+</section>
+
+<!-- 02 -->
+<section class="slide" data-t="Recall" data-act="opening">
+  <div>
+    <div class="kicker">last class's exit ticket</div>
+    <h2>Two design patterns, and the failure each one protects you from.</h2>
+    <table class="dt txt" style="width:100%;max-width:1250px">
+      <tr><th style="width:28%">pattern</th><th style="width:36%">in the project</th><th>protects you from</th></tr>
+      <tr class="frag"><td>cascade</td><td>voice detector gates the wake model</td><td>a flat battery and false wake-ups from running the big model on silence</td></tr>
+      <tr class="frag"><td>graceful degradation</td><td>offline fallback table on the board</td><td>a dead device when the Wi-Fi or language model is down</td></tr>
+      <tr class="frag"><td>human in the loop</td><td>confirm before a risky action</td><td>a wrong action from one misheard word</td></tr>
+    </table>
+    <p class="frag" style="margin-top:18px;max-width:72ch">Patterns protect a design you already have. Today is about finding out, cheaply, whether the design can work at all.</p>
+  </div>
+  <div class="cue">Take two or three team answers first. Good answers name a concrete failure, not just "it is more robust".</div>
+</section>
+
+<!-- 03 -->
+<section class="slide" data-t="Six weeks, or one afternoon" data-act="the hook">
+  <div>
+    <div class="kicker">the hook · two Pump teams, same brief</div>
+    <h2>One team learned it in week six. The other learned it on day one.</h2>
+    <svg viewBox="0 0 1360 260" width="100%" height="260"><defs><marker id="h1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b9096"/></marker></defs><text x="0" y="24" font-size="16" fill="#a8231f" font-weight="700">TEAM A · model first</text><rect x="0" y="40" width="215" height="56" rx="8" fill="#c6c3ba" opacity="0.5"/><text x="107" y="74" font-size="15" text-anchor="middle" fill="#15171b" font-weight="700">week 1 · collect</text><rect x="225" y="40" width="215" height="56" rx="8" fill="#c6c3ba" opacity="0.5"/><text x="332" y="74" font-size="15" text-anchor="middle" fill="#15171b" font-weight="700">week 2 · label</text><rect x="450" y="40" width="215" height="56" rx="8" fill="#c6c3ba" opacity="0.5"/><text x="557" y="74" font-size="15" text-anchor="middle" fill="#15171b" font-weight="700">week 3 · train</text><rect x="675" y="40" width="215" height="56" rx="8" fill="#c6c3ba" opacity="0.5"/><text x="782" y="74" font-size="15" text-anchor="middle" fill="#15171b" font-weight="700">week 4 · tune</text><rect x="900" y="40" width="215" height="56" rx="8" fill="#c6c3ba" opacity="0.5"/><text x="1007" y="74" font-size="15" text-anchor="middle" fill="#15171b" font-weight="700">week 5 · tune more</text><rect x="1125" y="40" width="215" height="56" rx="8" fill="#a8231f" opacity="0.9"/><text x="1232" y="74" font-size="15" text-anchor="middle" fill="#fff" font-weight="700">week 6 · test on site</text><g class="frag"><text x="1350" y="124" font-size="15" fill="#a8231f" text-anchor="end" font-weight="700">91% on the test set · "on" and "off" sound the same over the motor</text></g><g class="frag"><text x="0" y="176" font-size="16" fill="#146b5c" font-weight="700">TEAM B · look first</text><rect x="0" y="192" width="215" height="56" rx="8" fill="#146b5c"/><text x="107" y="226" font-size="15" text-anchor="middle" fill="#fff" font-weight="700">day 1 · record on site</text><line x1="219" y1="220" x2="291" y2="220" stroke="#8b9096" stroke-width="2" marker-end="url(#h1)"/><rect x="295" y="192" width="360" height="56" rx="8" fill="#e6f1ee" stroke="#146b5c"/><text x="475" y="226" font-size="15" text-anchor="middle" fill="#146b5c" font-weight="700">change the words: "start" and "halt"</text><line x1="659" y1="220" x2="731" y2="220" stroke="#8b9096" stroke-width="2" marker-end="url(#h1)"/><rect x="735" y="192" width="615" height="56" rx="8" fill="#e6f1ee" stroke="#146b5c"/><text x="1042" y="226" font-size="15" text-anchor="middle" fill="#146b5c" font-weight="700">weeks 1–6 spent on a problem that can be solved</text></g></svg>
+    <p class="frag" style="max-width:76ch">Nothing team A did was wrong; it was in the wrong order. One afternoon of recording and looking would have shown the problem before any model existed.</p>
+  </div>
+  <div class="cue">An illustrative story, not a real team. "On" and "off" share the vowel and differ mostly in a short, quiet ending ("n" against "f") which motor noise can swamp. Ask the room: what would you have recorded on day one?</div>
+</section>
+
+<!-- 04 -->
+<section class="slide" data-t="The whole lifecycle" data-act="the lifecycle">
+  <div>
+    <h2>Six stages. Most teams start at stage three.</h2>
+    <svg viewBox="0 0 1360 240" width="100%" height="240"><defs><marker id="lc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b9096"/></marker></defs><g class="frag"><rect x="0" y="40" width="208" height="100" rx="12" fill="#fff" stroke="#146b5c" stroke-width="2.2"/><text x="104" y="82" font-size="18" text-anchor="middle" font-weight="700" fill="#146b5c">exploration</text><text x="104" y="110" font-size="13" text-anchor="middle" fill="#4b5057">is it possible?</text><line x1="210" y1="90" x2="226" y2="90" stroke="#8b9096" stroke-width="2" marker-end="url(#lc)"/></g><g class="frag"><rect x="228" y="40" width="208" height="100" rx="12" fill="#fff" stroke="#146b5c" stroke-width="2.2"/><text x="332" y="82" font-size="18" text-anchor="middle" font-weight="700" fill="#146b5c">goal setting</text><text x="332" y="110" font-size="13" text-anchor="middle" fill="#4b5057">measurable targets</text><line x1="438" y1="90" x2="454" y2="90" stroke="#8b9096" stroke-width="2" marker-end="url(#lc)"/></g><g class="frag"><rect x="456" y="40" width="208" height="100" rx="12" fill="#fff" stroke="#23408f" stroke-width="2.2"/><text x="560" y="82" font-size="18" text-anchor="middle" font-weight="700" fill="#23408f">bootstrapping</text><text x="560" y="110" font-size="13" text-anchor="middle" fill="#4b5057">a crude end-to-end system</text><line x1="666" y1="90" x2="682" y2="90" stroke="#8b9096" stroke-width="2" marker-end="url(#lc)"/></g><g class="frag"><rect x="684" y="40" width="208" height="100" rx="12" fill="#fff" stroke="#23408f" stroke-width="2.2"/><text x="788" y="82" font-size="18" text-anchor="middle" font-weight="700" fill="#23408f">test and iterate</text><text x="788" y="110" font-size="13" text-anchor="middle" fill="#4b5057">Class 30’s loop</text><line x1="894" y1="90" x2="910" y2="90" stroke="#8b9096" stroke-width="2" marker-end="url(#lc)"/></g><g class="frag"><rect x="912" y="40" width="208" height="100" rx="12" fill="#fff" stroke="#b06a12" stroke-width="2.2"/><text x="1016" y="82" font-size="18" text-anchor="middle" font-weight="700" fill="#b06a12">deployment</text><text x="1016" y="110" font-size="13" text-anchor="middle" fill="#4b5057">Class 32</text><line x1="1122" y1="90" x2="1138" y2="90" stroke="#8b9096" stroke-width="2" marker-end="url(#lc)"/></g><g class="frag"><rect x="1140" y="40" width="208" height="100" rx="12" fill="#fff" stroke="#b06a12" stroke-width="2.2"/><text x="1244" y="82" font-size="18" text-anchor="middle" font-weight="700" fill="#b06a12">support</text><text x="1244" y="110" font-size="13" text-anchor="middle" fill="#4b5057">monitor, update, retire</text></g><g class="frag"><path d="M 1250 144 C 1250 220, 700 220, 104 146" fill="none" stroke="#a8231f" stroke-width="2.4" stroke-dasharray="7 6" marker-end="url(#lc)"/><text x="680" y="222" font-size="15" text-anchor="middle" fill="#a8231f" font-weight="700">what the field teaches you sends you back to the start</text></g><g class="frag"><rect x="0" y="4" width="436" height="26" rx="6" fill="#146b5c" opacity=".12"/><text x="218" y="22" font-size="14" text-anchor="middle" fill="#146b5c" font-weight="700">today: the cheapest stages to change your mind in</text></g></svg>
+    <p class="frag" style="max-width:76ch">Changing your mind costs an afternoon in exploration, a week in bootstrapping, a month after deployment. So the uncertainty should be spent early.</p>
+  </div>
+  <div class="cue">The six stages follow the edge AI development workflow in Situnayake and Plunkett's "AI at the Edge" (exploration, goal setting, bootstrapping, test and iterate, deployment, support), which this unit's syllabus mirrors. Class 30 taught stage four in detail; Class 32 taught stage five.</div>
+</section>
+
+<!-- 05 -->
+<section class="slide" data-t="What exploration asks" data-act="exploration">
+  <div>
+    <h2>Exploration answers four questions before anyone trains a model.</h2>
+    <div class="ntiles" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ntile frag"><div class="nb" style="font-size:28px">the real problem</div><div class="ns">who has it, when, and what do they do today without AI?</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:28px">the data</div><div class="ns">what does the signal look like where the device will live?</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:28px">the evidence</div><div class="ns">can you see the difference between classes yourself?</div></div>
+      <div class="ntile frag"><div class="nb" style="font-size:28px">the risk</div><div class="ns">which assumption, if wrong, kills the project?</div></div>
+    </div>
+    <p class="frag" style="margin-top:22px;max-width:74ch">Outputs are small and concrete: a few recordings, a few plots, a ranked list of assumptions, and a go, no-go or pivot.</p>
+  </div>
+  <div class="cue">The first tile links to Class 28 (start from the user's job) and Class 27 (feasibility). The next three slides take tiles two, three and four in turn.</div>
+</section>
+
+<!-- 06 -->
+<section class="slide" data-t="Look at the signal" data-act="exploration">
+  <div>
+    <div class="kicker">try it live · two command words, quiet and noisy</div>
+    <h2>Listen, plot, and look for the difference with your own eyes.</h2>
+    <div class="panel sv">
+      <div class="crow" style="grid-template-columns:120px 1fr 120px 1fr"><span class="cl">word</span><span class="cb svw"><button data-v="on" class="sel">"on"</button><button data-v="off">"off"</button></span><span class="cl">room</span><span class="cb svc"><button data-v="quiet" class="sel">quiet</button><button data-v="motor">beside a motor</button></span></div>
+      <div class="split" style="grid-template-columns:1fr 1fr .9fr;gap:16px;margin-top:8px">
+        <svg viewBox="0 0 440 210" width="100%" class="svwave"></svg>
+        <svg viewBox="0 0 440 210" width="100%" class="svspec"></svg>
+        <svg viewBox="0 0 380 210" width="100%" class="svsc"></svg>
+      </div>
+      <div class="svinfo"></div>
+    </div>
+  </div>
+  <div class="cue">Synthetic clips: both words share a vowel; "on" ends in a low nasal hum, "off" in a high, quiet hiss. Left: the waveform. Middle: a spectrogram computed in the browser (time across, frequency up). Right: 20 clips of each word as two features of the word's ending (0.42 to 0.66 s): loudness and the share of high-frequency energy, with the current clip ringed. In the quiet room the two clouds separate; beside the motor they overlap. That is the Pump team's week-six discovery, on day one.</div>
+</section>
+
+<!-- 07 -->
+<section class="slide" data-t="Can you see it?" data-act="exploration">
+  <div>
+    <h2>If you cannot see the difference, a small model probably cannot either.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:26%">what the plots show</th><th style="width:34%">what it means</th><th>what to do next</th></tr>
+      <tr class="frag"><td>clear, separate clusters</td><td>the signal is there, even in simple features</td><td>a simple model first (Class 23); move on to goals</td></tr>
+      <tr class="frag"><td>separate in quiet, overlapping in noise</td><td>the signal is there but fragile</td><td>better features, noise in training, mic placement, more data from the real place</td></tr>
+      <tr class="frag"><td>overlapping everywhere</td><td>this sensor or setup does not carry the answer</td><td>change the problem: different words, a second sensor (Class 22), or a different place</td></tr>
+    </table>
+    <p class="frag" style="margin-top:16px;max-width:76ch">Two hand-made features are a pessimistic test: a network on a spectrogram may find more. But if a human looking at the spectrogram cannot tell, be worried.</p>
+  </div>
+  <div class="cue">This is the cheap version of Class 27's dataset and technological feasibility. "A human can tell from the spectrogram" is a useful rule of thumb, not a law.</div>
+</section>
+
+<!-- 08 -->
+<section class="slide" data-t="Prototype without ML" data-act="exploration">
+  <div>
+    <h2>Test the experience before the model exists.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard frag"><div class="un">rule</div><div class="ut">a threshold that sort of works</div><div class="ud">Class 19's loudness detector. Tells you if the rest of the system is worth building, and gives the baseline to beat.</div></div>
+      <div class="ucard frag"><div class="un">Wizard of Oz</div><div class="ut">a person pretends to be the model</div><div class="ud">A teammate listens and presses a key; the board acts on it. Users react to a "perfect model" and you learn what they actually say.</div></div>
+      <div class="ucard frag"><div class="un">recorded replay</div><div class="ut">real sound, played back</div><div class="ud">Record once in the real place, replay to every version. Cheap, repeatable tests long before field trials.</div></div>
+    </div>
+  </div>
+  <div class="cue">Wizard of Oz is a classic interaction-design method. For the course project: one team member types the recognised word into the Serial Monitor while a user speaks; the LED and reply logic run as if a model had heard it. You find out whether people say "fan on" or "switch on the fan" before collecting a single training clip.</div>
+</section>
+
+<!-- 09 -->
+<section class="slide" data-t="Riskiest assumption first" data-act="managing risk">
+  <div>
+    <div class="kicker">try it live · rate each assumption for your project</div>
+    <h2>Every project rests on assumptions. Test the one most likely to kill you, first.</h2>
+    <div class="split rk" style="grid-template-columns:1.1fr .9fr;gap:26px;align-items:start">
+      <div class="panel rkrows"></div>
+      <div class="panel"><span class="lab">test in this order</span><div class="rkorder"></div></div>
+    </div>
+  </div>
+  <div class="cue">Score = how likely the assumption is wrong (1 to 5) × how bad it is if wrong (1 to 5). The defaults are an illustrative Pump team; ask a team to adjust them for its own project live. The top of the list is the first one-day experiment.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-t="One-day experiments" data-act="managing risk">
+  <div>
+    <h2>A feasibility spike: one day, one question, one answer.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:12%">project</th><th style="width:40%">riskiest assumption (one guess)</th><th>one-day experiment</th></tr>
+      <tr class="frag"><td>Pump</td><td>command words survive motor noise</td><td>record 5 people saying the words 1 m from a running motor; plot them</td></tr>
+      <tr class="frag"><td>Help</td><td>weak voices from a bed are loud enough</td><td>record from pillow distance at whisper level; check loudness against room noise</td></tr>
+      <tr class="frag"><td>Chef</td><td>the whistle stands out from the mixer</td><td>record a cooker and a mixer together; look for the whistle's band in a spectrogram</td></tr>
+      <tr class="frag"><td>Robo</td><td>"stop" can act in under 300 ms</td><td>time a threshold-only "stop" on the board end to end (Class 20's latency sum)</td></tr>
+      <tr class="frag"><td>Bell</td><td>the language model answers in under 2 s on lab Wi-Fi</td><td>send 50 fake 100-byte messages from the board and time the replies</td></tr>
+    </table>
+  </div>
+  <div class="cue">These are example guesses; each team's own riskiest assumption comes from the ranker. A spike's output is a yes, no or "it depends on…", written down, not code to keep.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-t="From exploring to goals" data-act="goal setting">
+  <div>
+    <h2>Exploration ends with goals you can measure.</h2>
+    <table class="dt txt" style="width:100%">
+      <tr><th style="width:30%">goal</th><th style="width:26%">target (example)</th><th>where the number came from</th></tr>
+      <tr class="frag"><td>missed commands</td><td>under 10%</td><td>what users tolerated in the Wizard of Oz test</td></tr>
+      <tr class="frag"><td>false wake-ups</td><td>under 1 per hour</td><td>Class 31: errors per hour, not per clip</td></tr>
+      <tr class="frag"><td>command to action</td><td>under 1 s, offline path</td><td>Class 28's response-time bands</td></tr>
+      <tr class="frag"><td>model size · RAM</td><td>under 150 KB · 100 KB</td><td>Class 34's memory map of the board</td></tr>
+      <tr class="frag"><td>worst group</td><td>no group below 80% recall</td><td>Class 26: per-group, not just overall</td></tr>
+    </table>
+  </div>
+  <div class="cue">Illustrative targets. The point is that every target has a source: a user test, a hardware limit, or a responsible-AI requirement. Targets set before training stop teams from moving the goalposts later.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-t="Bootstrapping: a walking skeleton" data-act="bootstrapping">
+  <div>
+    <h2>Bootstrapping: get something crude working end to end, then improve it.</h2>
+    <svg viewBox="0 0 1340 180" width="100%" height="180"><defs><marker id="ws" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b9096"/></marker></defs><rect x="0" y="30" width="172" height="64" rx="10" fill="#fff" stroke="#8b9096" stroke-dasharray="6 5"/><text x="86" y="58" font-size="15" text-anchor="middle" font-weight="700">mic</text><text x="86" y="80" font-size="12" text-anchor="middle" fill="#8b9096">stub</text><line x1="174" y1="62" x2="190" y2="62" stroke="#8b9096" stroke-width="2" marker-end="url(#ws)"/><rect x="192" y="30" width="172" height="64" rx="10" fill="#fff" stroke="#8b9096" stroke-dasharray="6 5"/><text x="278" y="58" font-size="15" text-anchor="middle" font-weight="700">voice detector</text><text x="278" y="80" font-size="12" text-anchor="middle" fill="#8b9096">stub</text><line x1="366" y1="62" x2="382" y2="62" stroke="#8b9096" stroke-width="2" marker-end="url(#ws)"/><rect x="384" y="30" width="172" height="64" rx="10" fill="#fff" stroke="#8b9096" stroke-dasharray="6 5"/><text x="470" y="58" font-size="15" text-anchor="middle" font-weight="700">wake</text><text x="470" y="80" font-size="12" text-anchor="middle" fill="#8b9096">stub</text><line x1="558" y1="62" x2="574" y2="62" stroke="#8b9096" stroke-width="2" marker-end="url(#ws)"/><rect x="576" y="30" width="172" height="64" rx="10" fill="#fff" stroke="#8b9096" stroke-dasharray="6 5"/><text x="662" y="58" font-size="15" text-anchor="middle" font-weight="700">grammar</text><text x="662" y="80" font-size="12" text-anchor="middle" fill="#8b9096">stub</text><line x1="750" y1="62" x2="766" y2="62" stroke="#8b9096" stroke-width="2" marker-end="url(#ws)"/><rect x="768" y="30" width="172" height="64" rx="10" fill="#fff" stroke="#8b9096" stroke-dasharray="6 5"/><text x="854" y="58" font-size="15" text-anchor="middle" font-weight="700">slots</text><text x="854" y="80" font-size="12" text-anchor="middle" fill="#8b9096">stub</text><line x1="942" y1="62" x2="958" y2="62" stroke="#8b9096" stroke-width="2" marker-end="url(#ws)"/><rect x="960" y="30" width="172" height="64" rx="10" fill="#fff" stroke="#8b9096" stroke-dasharray="6 5"/><text x="1046" y="58" font-size="15" text-anchor="middle" font-weight="700">language model</text><text x="1046" y="80" font-size="12" text-anchor="middle" fill="#8b9096">stub</text><line x1="1134" y1="62" x2="1150" y2="62" stroke="#8b9096" stroke-width="2" marker-end="url(#ws)"/><rect x="1152" y="30" width="172" height="64" rx="10" fill="#fff" stroke="#8b9096" stroke-dasharray="6 5"/><text x="1238" y="58" font-size="15" text-anchor="middle" font-weight="700">reply</text><text x="1238" y="80" font-size="12" text-anchor="middle" fill="#8b9096">stub</text><g class="frag"><text x="0" y="132" font-size="15" fill="#146b5c" font-weight="700">week 1: every box exists, most are fake: a key press for "wake", a lookup table for "language model"</text></g><g class="frag"><text x="0" y="162" font-size="15" fill="#23408f" font-weight="700">every week after: replace one stub with the real thing, and the whole chain still runs</text></g></svg>
+    <p class="frag" style="max-width:76ch">A <strong>walking skeleton</strong> finds the integration problems (wrong message format, Wi-Fi drops, timing) in week one, when they are cheap, instead of the week before the demo.</p>
+  </div>
+  <div class="cue">"Walking skeleton" is a software-engineering term: the thinnest version of the whole system that runs end to end. In the course project, gate 2 ("link and language") is much less scary if the link has existed, as a stub, since week one.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-t="Skeleton or stage by stage?" data-act="bootstrapping">
+  <div>
+    <div class="kicker">try it live · six weeks, seven stages</div>
+    <h2>Build each stage perfectly in turn, or all of them badly at once?</h2>
+    <div class="panel skp">
+      <div class="crow" style="grid-template-columns:150px 1fr"><span class="cl">strategy</span><span class="cb skb"><button data-v="seq" class="sel">one stage at a time</button><button data-v="skel">walking skeleton</button></span></div>
+      <div class="crow" style="grid-template-columns:150px 1fr 100px;gap:16px"><span class="cl">week</span><input type="range" class="skw" min="1" max="6" step="1" value="3"><span class="num skwv"></span></div>
+      <svg viewBox="0 0 1300 250" width="100%" class="sksvg"></svg>
+      <div class="skinfo"></div>
+    </div>
+  </div>
+  <div class="cue">A simplified plan: in "one stage at a time", nothing runs end to end until every stage is done, so the integration surprise arrives in week six. In the skeleton, a demo runs from week one and quality rises week by week. Illustrative, but the shape is real.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-t="Go, no-go or pivot" data-act="bootstrapping">
+  <div>
+    <h2>End of exploration: decide, and write down why.</h2>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard frag"><div class="un" style="color:var(--ok)">go</div><div class="ut">the riskiest assumptions held</div><div class="ud">Set goals, build the skeleton, start the loop.</div></div>
+      <div class="ucard frag"><div class="un" style="color:var(--amber)">pivot</div><div class="ut">the idea survives, the setup does not</div><div class="ud">Other words, another sensor, another place, a smaller scope. Most good projects pivot at least once.</div></div>
+      <div class="ucard frag"><div class="un" style="color:var(--fail)">no-go</div><div class="ut">the core assumption failed</div><div class="ud">Stop. Weeks already spent are not a reason to continue.</div></div>
+    </div>
+    <p class="frag" style="margin-top:20px;max-width:74ch">For the course project, gate 1 is this decision. Bring a recording, a plot and your ranked assumptions, not a promise.</p>
+  </div>
+  <div class="cue">End of theory. The lab produces exactly the evidence gate 1 needs: recordings of the team's own words, plots, and a decision on separability.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-t="Lab: explore your own words" data-act="lab">
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px">
+      <div><div class="kicker">lab · teams of four · Colab + a laptop microphone</div><h2 style="margin-bottom:6px">Record two of your project's words. Can you see the difference?</h2></div>
+      <div class="panel timer" data-secs="1500"><span class="tdisp">25:00</span><span class="tb"><button data-a="go">start</button><button data-a="reset">reset</button></span></div>
+    </div>
+    <div class="ucards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="ucard"><div class="un">A</div><div class="ut">record</div><div class="ud">Two words from your project, 5 clips each, from at least two people. Then the same with noise: a fan, music, a tap.</div></div>
+      <div class="ucard"><div class="un">B</div><div class="ut">look</div><div class="ud">Waveforms and spectrograms side by side. Where do the words differ? Does the noise cover that place?</div></div>
+      <div class="ucard"><div class="un">C</div><div class="ut">decide</div><div class="ud">Scatter two features. Separate, fragile or overlapping? Rank your assumptions and pick tomorrow's one-day experiment.</div></div>
+    </div>
+  </div>
+  <div class="cue">Recording needs microphone permission in the browser. If it fails on a laptop, cell 2's fallback makes synthetic clips so the team can still do parts B and C, and record on a phone later.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-t="Cells 1 and 2: record" data-act="lab">
+  <div class="split" style="grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+    <pre style="font-size:11.5px;line-height:1.32;white-space:pre-wrap"><span class="c"># Cell 1 · a recorder that runs <span class="k">in</span> the browser (allow the microphone when asked)</span>
+<span class="k">from</span> google.colab <span class="k">import</span> output
+<span class="k">from</span> base64 <span class="k">import</span> b64decode
+<span class="k">import</span> subprocess, numpy <span class="k">as</span> np
+JS = &quot;&quot;&quot;
+<span class="k">const</span> sleep = t =&gt; <span class="k">new</span> Promise(r =&gt; setTimeout(r, t));
+<span class="k">var</span> record = <span class="k">async</span> (ms) =&gt; {
+  <span class="k">const</span> stream = <span class="k">await</span> navigator.mediaDevices.getUserMedia({ audio: true });
+  <span class="k">const</span> rec = <span class="k">new</span> MediaRecorder(stream);  <span class="k">const</span> parts = [];
+  rec.ondataavailable = e =&gt; parts.push(e.data);
+  rec.start();  <span class="k">await</span> sleep(ms);  rec.stop();
+  <span class="k">await</span> <span class="k">new</span> Promise(r =&gt; rec.onstop = r);
+  stream.getTracks().forEach(t =&gt; t.stop());
+  <span class="k">const</span> fr = <span class="k">new</span> FileReader();
+  <span class="k">const</span> url = <span class="k">await</span> <span class="k">new</span> Promise(r =&gt; { fr.onloadend = () =&gt; r(fr.result); fr.readAsDataURL(<span class="k">new</span> Blob(parts)); });
+  <span class="k">return</span> url;
+};
+&quot;&quot;&quot;
+<span class="k">def</span> record(seconds=1.2):
+    url = output.eval_js(JS + &quot;record(&quot; + str(int(seconds * 1000)) + &quot;)&quot;)
+    raw = b64decode(url.split(&quot;,&quot;)[1])
+    pcm = subprocess.run([&quot;ffmpeg&quot;, &quot;-loglevel&quot;, &quot;quiet&quot;, &quot;-i&quot;, &quot;pipe:0&quot;, &quot;-ac&quot;, &quot;1&quot;, &quot;-ar&quot;, &quot;16000&quot;,
+                          &quot;-f&quot;, &quot;s16le&quot;, &quot;pipe:1&quot;], input=raw, capture_output=True).stdout
+    <span class="k">return</span> np.frombuffer(pcm, np.int16).astype(np.float32) / 32768</pre>
+    <pre style="font-size:11.5px;line-height:1.32;white-space:pre-wrap"><span class="c"># Cell 2 · record your words (or fall back to synthetic clips)</span>
+WORDS = [&quot;start&quot;, &quot;halt&quot;]            <span class="c"># ← two words <span class="k">from</span> YOUR project</span>
+clips = []                           <span class="c"># (word, condition, samples)</span>
+<span class="k">try</span>:
+    <span class="k">for</span> cond <span class="k">in</span> [&quot;quiet&quot;, &quot;noise&quot;]:
+        <span class="k">for</span> w <span class="k">in</span> WORDS:
+            <span class="k">for</span> k <span class="k">in</span> range(5):
+                input(&quot;Press Enter, then say &#x27;&quot; + w + &quot;&#x27; (&quot; + cond + &quot;)&quot;)
+                clips.append((w, cond, record()))
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    print(&quot;Recording failed, using synthetic clips:&quot;, e)
+    t = np.arange(16000) / 16000
+    rng = np.random.default_rng(0)
+    <span class="k">for</span> cond <span class="k">in</span> [&quot;quiet&quot;, &quot;noise&quot;]:
+        <span class="k">for</span> i, w <span class="k">in</span> enumerate(WORDS):
+            <span class="k">for</span> k <span class="k">in</span> range(5):
+                f0 = 120 + 40 * rng.random()
+                x = 0.3 * np.sin(2 * np.pi * f0 * t) * np.exp(-((t - 0.4) / 0.15) ** 2)
+                x += (0.05 <span class="k">if</span> i <span class="k">else</span> 0.0) * rng.normal(size=t.size) * (t &gt; 0.55) * (t &lt; 0.75)
+                x += (0.08 <span class="k">if</span> cond == &quot;noise&quot; <span class="k">else</span> 0.003) * rng.normal(size=t.size)
+                clips.append((w, cond, x.astype(np.float32)))
+print(len(clips), &quot;clips&quot;)</pre>
+  </div>
+  <div class="cue">Cell 1 records in the browser with MediaRecorder, then uses ffmpeg (preinstalled on Colab) to turn the recording into 16 kHz mono samples. Untested in this exact form: run both cells on a classroom laptop before class. If the input() prompts feel slow, one student can call record() repeatedly in a loop with a countdown.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-t="Cells 3 and 4: look and compare" data-act="lab">
+  <div class="split" style="grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+    <pre style="font-size:13px;line-height:1.36;white-space:pre-wrap"><span class="c"># Cell 3 · look: waveform and spectrogram <span class="k">for</span> one clip of each word</span>
+<span class="k">import</span> matplotlib.pyplot <span class="k">as</span> plt
+fig, ax = plt.subplots(2, 2, figsize=(12, 6))
+<span class="k">for</span> col, w <span class="k">in</span> enumerate(WORDS):
+    x = [c <span class="k">for</span> c <span class="k">in</span> clips <span class="k">if</span> c[0] == w and c[1] == &quot;quiet&quot;][0][2]
+    ax[0, col].plot(np.arange(len(x)) / 16000, x);  ax[0, col].set_title(w)
+    ax[1, col].specgram(x, NFFT=512, Fs=16000, noverlap=256);  ax[1, col].set_ylim(0, 8000)
+plt.tight_layout();  plt.show()</pre>
+    <pre style="font-size:13px;line-height:1.36;white-space:pre-wrap"><span class="c"># Cell 4 · two features per clip, one dot per clip</span>
+<span class="k">def</span> feats(x):
+    x = x - x.mean()
+    loud = 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9)          <span class="c"># Class 19: loudness</span>
+    spec = np.abs(np.fft.rfft(x)) ** 2
+    hf = spec[len(spec) // 4:].sum() / (spec.sum() + 1e-12)        <span class="c"># share above 2 kHz</span>
+    <span class="k">return</span> loud, hf
+<span class="k">for</span> w, mark <span class="k">in</span> zip(WORDS, [&quot;o&quot;, &quot;^&quot;]):
+    <span class="k">for</span> cond, col <span class="k">in</span> [(&quot;quiet&quot;, &quot;tab:blue&quot;), (&quot;noise&quot;, &quot;tab:orange&quot;)]:
+        F = np.array([feats(c[2]) <span class="k">for</span> c <span class="k">in</span> clips <span class="k">if</span> c[0] == w and c[1] == cond])
+        plt.scatter(F[:, 1], F[:, 0], marker=mark, c=col, label=w + &quot; · &quot; + cond)
+plt.xlabel(&quot;share of energy above 2 kHz&quot;);  plt.ylabel(&quot;loudness (dBFS)&quot;)
+plt.legend();  plt.show()</pre>
+  </div>
+  <div class="cue">Two dot shapes for the two words, two colours for quiet and noise. If the circles and triangles separate in blue but mix in orange, the team has found its riskiest assumption. Teams can swap in zero-crossing rate or any Class 19 feature in feats().</div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-t="Worksheet" data-act="lab">
+  <div>
+    <div class="kicker">lab · worksheet · bring it to gate 1</div>
+    <h2>Evidence, not promises.</h2>
+    <div class="wrow" style="grid-template-columns:repeat(3,1fr)"><div class="wbox" style="min-height:190px"><div class="wk">A · our two words</div><div class="wq">and who recorded them</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · where they differ</div><div class="wq">in the spectrogram: time, frequency</div></div><div class="wbox" style="min-height:190px"><div class="wk">B · what the noise hides</div><div class="wq">yes / partly / no</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · the scatter says</div><div class="wq">separate / fragile / overlapping</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · riskiest assumption</div><div class="wq">from the ranker, with its score</div></div><div class="wbox" style="min-height:190px"><div class="wk">C · one-day experiment</div><div class="wq">what, where, and what result means go</div></div></div>
+  </div>
+  <div class="cue">Collect these: they are the exploration evidence for the course project's gate 1 (scope and budget). A team whose words overlap in noise has not failed; it has learned something in week one that another team will learn in week six.</div>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-t="Exit ticket" data-act="closing">
+  <div class="center">
+    <div class="kicker">exit ticket · on paper, before you leave</div>
+    <h2 style="font-size:46px;max-width:30ch;margin:0 auto">What is the riskiest assumption in your project, and what one-day experiment would test it?</h2>
+    <p class="small frag" style="margin-top:30px">Next class: <strong>test and iterate, deploy and support</strong>. The rest of the lifecycle, in depth.</p>
+  </div>
+  <div class="cue">Good answers are specific enough to run tomorrow: a place, a number of people, a measurement, and what result would mean "go".</div>
+</section>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(window.innerWidth/1600, window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  window.addEventListener('resize',fit); fit();
+
+  var deck=document.getElementById('deck');
+  deck.appendChild(document.getElementById('slides').content.cloneNode(true));
+  var slides=Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length,i=0,f=0;
+
+  var rail=document.getElementById('rail'), jl=document.getElementById('jumplist');
+  slides.forEach(function(s,k){
+    rail.appendChild(document.createElement('i'));
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+String(k+1).padStart(2,'0')+'</span>'+(s.dataset.t||'');
+    li.onclick=function(){ i=k;f=0;paint(); document.getElementById('jump').classList.remove('open'); };
+    jl.appendChild(li);
+  });
+  var ticks=rail.children, count=document.getElementById('count'), actlab=document.getElementById('actlab');
+
+  function frags(){ return Array.prototype.slice.call(slides[i].querySelectorAll('.frag')); }
+  function stopVideos(){
+    slides.forEach(function(s,k){ if(k!==i){ s.querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src===undefined) fr.dataset.src=fr.src;
+      if(fr.src!=='about:blank') fr.src='about:blank'; }); } });
+    slides[i].querySelectorAll('iframe').forEach(function(fr){
+      if(fr.dataset.src && fr.src==='about:blank') fr.src=fr.dataset.src; });
+  }
+  function paint(){
+    slides.forEach(function(s,k){ s.classList.toggle('on',k===i); });
+    for(var k=0;k<N;k++) ticks[k].className = k<i?'done':(k===i?'here':'');
+    count.textContent=String(i+1).padStart(2,'0')+' / '+N;
+    actlab.textContent=slides[i].dataset.act||'';
+    frags().forEach(function(el,k){ el.classList.toggle('shown',k<f); });
+    stopVideos();
+  }
+  function next(){ var n=frags().length; if(f<n){f++;paint();return;} if(i<N-1){i++;f=0;paint();} }
+  function prev(){ if(f>0){f--;paint();return;} if(i>0){i--;f=slides[i].querySelectorAll('.frag').length;paint();} }
+
+  document.addEventListener('keydown',function(e){
+    var k=e.key,t=e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA') return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev();}
+    else if(k==='Home'){i=0;f=0;paint();}
+    else if(k==='End'){i=N-1;f=0;paint();}
+    else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(k==='n'||k==='N'){document.body.classList.toggle('cues');}
+    else if(k==='o'||k==='O'){document.getElementById('jump').classList.toggle('open');}
+    else if(k==='Escape'){document.getElementById('jump').classList.remove('open');}
+  });
+  var swallowClick=false;
+  document.addEventListener('click',function(e){
+    swallowClick = !!(e.target.closest('.panel')||e.target.closest('#jump')||e.target.closest('button')||e.target.closest('svg')||e.target.closest('a')||e.target.closest('.vidwrap')||e.target.closest('.timer')||e.target.closest('pre')||e.target.closest('.rk'));
+  },true);
+  document.addEventListener('click',function(e){
+    if(swallowClick){ swallowClick=false; return; }
+    if(e.clientX<window.innerWidth*0.26) prev(); else next();
+  });
+
+  /* ---------- signal viewer ---------- */
+  var SVFS=8000;
+  function svRand(seed){ var st=seed; return function(){ st=(st*16807)%2147483647; return st/2147483647; }; }
+  function svGauss(r){ var u=r()||1e-9, v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  function svClip(word, room, seed){
+    var r=svRand(seed), n=6400, x=new Array(n), f0=110+r()*60, lvl=0.7+r()*0.5, last=0;
+    var noise= room==='motor'? 0.09 : 0.004, m1=0.09*(0.5+r()), m2=0.06*(0.25+1.3*r());
+    for(var k=0;k<n;k++){
+      var t=k/SVFS, v=0;
+      var ve=Math.exp(-Math.pow((t-0.3)/0.12,2));
+      for(var h=1;h<10;h++){ var fh=h*f0, a=(Math.abs(fh-700)<200?1.4:(Math.abs(fh-1100)<250?0.9:0.25))/h; v+=a*Math.sin(2*Math.PI*fh*t); }
+      v*=0.22*ve*lvl;
+      if(word==='on'){ var ne=Math.exp(-Math.pow((t-0.5)/0.07,2)); v+=0.12*ne*lvl*Math.sin(2*Math.PI*f0*t); }
+      else { var fe=Math.exp(-Math.pow((t-0.52)/0.06,2)); var w=svGauss(r); v+=0.06*fe*lvl*(w-last); last=w; }
+      if(room==='motor'){ v+= m1*(Math.sin(2*Math.PI*100*t)+0.6*Math.sin(2*Math.PI*200*t+1)+0.5*Math.sin(2*Math.PI*1900*t+2)) + m2*svGauss(r); }
+      else v+=noise*svGauss(r);
+      x[k]=v;
+    }
+    return x;
+  }
+  function svFeat(x){
+    var a=Math.round(0.42*SVFS), b=Math.round(0.66*SVFS), m=0;
+    for(var k=a;k<b;k++) m+=x[k]; m/=(b-a);
+    var e=0, hfe=0, last=x[a]-m; for(var k2=a+1;k2<b;k2++){ var v=x[k2]-m; e+=v*v; var d=v-last; hfe+=d*d; last=v; }
+    return {loud:10*Math.log10(e/(b-a)+1e-12), hf: hfe/(4*e+1e-12)};
+  }
+  var SVSET=[]; ['on','off'].forEach(function(w,wi){ ['quiet','motor'].forEach(function(rm,ri){ for(var k=0;k<20;k++){ var f=svFeat(svClip(w,rm,100+wi*1000+ri*100+k)); f.w=w; f.rm=rm; SVSET.push(f); } }); });
+  window.__SV=SVSET;
+  function svDraw(p){
+    var w=p.querySelector('.svw button.sel').dataset.v, rm=p.querySelector('.svc button.sel').dataset.v;
+    var x=svClip(w,rm, 100+(w==='on'?0:1000)+(rm==='quiet'?0:100)), o='', mx=0.6;
+    var d=''; for(var k=0;k<x.length;k+=4){ d+=(k?'L':'M')+(10+k/x.length*420).toFixed(1)+' '+(100-Math.max(-1,Math.min(1,x[k]/mx))*85).toFixed(1); }
+    o+='<line x1="10" y1="100" x2="430" y2="100" stroke="#e2e0d9"/><path d="'+d+'" fill="none" stroke="#23408f" stroke-width="1.2"/><text x="10" y="204" font-size="12" fill="#8b9096">waveform · 0.8 s · features use the ending (0.42–0.66 s)</text>';
+    p.querySelector('.svwave').innerHTML=o;
+    var N=128, hop=64, nf=Math.floor((x.length-N)/hop), nb=32, M=[], mxp=1e-12;
+    for(var f=0;f<nf;f++){ var col=[]; for(var b=0;b<nb;b++){ var re=0,im=0, kb=b*2+1; for(var n=0;n<N;n++){ var wv=x[f*hop+n]*(0.5-0.5*Math.cos(2*Math.PI*n/(N-1))); re+=wv*Math.cos(2*Math.PI*kb*n/N); im-=wv*Math.sin(2*Math.PI*kb*n/N); } var pw=re*re+im*im; col.push(pw); if(pw>mxp) mxp=pw; } M.push(col); }
+    var o2='', cw=420/nf, ch=180/nb;
+    for(var f2=0;f2<nf;f2++) for(var b2=0;b2<nb;b2++){ var v=Math.max(0,(10*Math.log10(M[f2][b2]/mxp)+60)/60); o2+='<rect x="'+(10+f2*cw).toFixed(1)+'" y="'+(10+(nb-1-b2)*ch).toFixed(1)+'" width="'+(cw+0.4).toFixed(1)+'" height="'+(ch+0.4).toFixed(1)+'" fill="rgb('+Math.round(250-v*215)+','+Math.round(249-v*185)+','+Math.round(245-v*102)+')"/>'; }
+    o2+='<text x="10" y="204" font-size="12" fill="#8b9096">spectrogram · 0 to 4 kHz, low at the bottom</text>';
+    p.querySelector('.svspec').innerHTML=o2;
+    var F=svFeat(x);
+    function X(v){ return 40+Math.max(0,Math.min(1,v/0.8))*320; } function Y(v){ return 180-Math.max(0,Math.min(1,(v+32)/18))*160; }
+    var o3='<rect x="40" y="20" width="320" height="160" fill="#fff" stroke="#e2e0d9"/>';
+    SVSET.forEach(function(q){ if(q.rm!==rm) return; var c=q.w==='on'?'#146b5c':'#b06a12'; o3+= q.w==='on'? '<circle cx="'+X(q.hf).toFixed(1)+'" cy="'+Y(q.loud).toFixed(1)+'" r="5" fill="'+c+'" opacity=".7"/>' : '<rect x="'+(X(q.hf)-4.5).toFixed(1)+'" y="'+(Y(q.loud)-4.5).toFixed(1)+'" width="9" height="9" fill="'+c+'" opacity=".7"/>'; });
+    o3+='<circle cx="'+X(F.hf).toFixed(1)+'" cy="'+Y(F.loud).toFixed(1)+'" r="11" fill="none" stroke="#a8231f" stroke-width="2.5"/>';
+    o3+='<circle cx="52" cy="12" r="5" fill="#146b5c"/><text x="62" y="16" font-size="12" fill="#4b5057">"on"</text><rect x="104" y="7" width="9" height="9" fill="#b06a12"/><text x="118" y="16" font-size="12" fill="#4b5057">"off"</text>';
+    o3+='<text x="200" y="200" font-size="12" text-anchor="middle" fill="#4b5057">high-frequency share →</text><text x="22" y="100" font-size="12" text-anchor="middle" fill="#4b5057" transform="rotate(-90 22 100)">loudness →</text>';
+    p.querySelector('.svsc').innerHTML=o3;
+    var on=SVSET.filter(function(q){return q.rm===rm&&q.w==='on';}), of=SVSET.filter(function(q){return q.rm===rm&&q.w==='off';});
+    var maxOn=Math.max.apply(null,on.map(function(q){return q.hf;})), minOff=Math.min.apply(null,of.map(function(q){return q.hf;}));
+    var sep= minOff>maxOn;
+    p.querySelector('.svinfo').innerHTML= sep? '<span style="color:var(--ok)">In this room the two words separate on one feature alone: a simple model will do.</span>' : '<span style="color:var(--fail)">In this room the clouds overlap: the ending that tells the words apart is buried in the noise.</span>';
+  }
+  deck.querySelectorAll('.sv').forEach(svDraw);
+  /* ---------- risk ranker ---------- */
+  var RKA=[['the words survive motor noise',4,5],['50 people will record for us',3,4],['the model fits in 150 KB',2,4],['lab Wi-Fi reaches the language model',3,3],['farmers accept an LED-only reply',2,3],['the relay switches the pump safely',1,5]];
+  function rkDraw(p){
+    var rows=p.querySelectorAll('.rkr');
+    var sc=[]; rows.forEach(function(r,k){ var l=+r.querySelector('.rl').value, i=+r.querySelector('.ri').value; r.querySelector('.rlv').textContent=l; r.querySelector('.riv').textContent=i; sc.push([RKA[k][0],l*i]); });
+    sc.sort(function(a,b){return b[1]-a[1];});
+    p.querySelector('.rkorder').innerHTML=sc.map(function(q,k){ return '<div class="ro'+(k===0?' top':'')+'"><b>'+(k+1)+'</b><div>'+q[0]+'<div class="bar" style="width:'+(q[1]/25*100)+'%"></div></div><b>'+q[1]+'</b></div>'; }).join('')+'<p class="small" style="margin-top:10px">Top of the list: tomorrow’s one-day experiment.</p>';
+  }
+  deck.querySelectorAll('.rk').forEach(function(p){
+    var h='<div class="rkh"><span>assumption</span><span>likely wrong</span><span>damage if wrong</span></div>';
+    RKA.forEach(function(a){ h+='<div class="rkr"><span>'+a[0]+'</span><span><label>1–5 · <span class="rlv"></span></label><input type="range" class="rl" min="1" max="5" step="1" value="'+a[1]+'"></span><span><label>1–5 · <span class="riv"></span></label><input type="range" class="ri" min="1" max="5" step="1" value="'+a[2]+'"></span></div>'; });
+    p.querySelector('.rkrows').innerHTML=h; rkDraw(p);
+    p.querySelectorAll('input').forEach(function(x){ x.addEventListener('input',function(){ rkDraw(p); }); });
+  });
+  /* ---------- walking skeleton ---------- */
+  var SKS=['mic','voice detector','wake','grammar','slots','language model','reply'];
+  function skState(strat, s, w){
+    if(strat==='seq'){ var doneAt=[1,1,2,3,4,5,6][s]; var startAt=[1,1,2,3,4,5,6][s]; return w>=doneAt? 2 : 0; }
+    var realAt=[1,2,3,3,4,5,6][s]; return w>=realAt? 2 : 1;
+  }
+  function skDraw(p){
+    var strat=p.querySelector('.skb button.sel').dataset.v, wk=+p.querySelector('.skw').value; p.querySelector('.skwv').textContent='week '+wk;
+    var o='', demos=0;
+    for(var w=1;w<=6;w++){ var all=true; for(var s=0;s<SKS.length;s++) if(skState(strat,s,w)===0) all=false; if(all) demos++; }
+    SKS.forEach(function(nm,s){ var x=s*184, st=skState(strat,s,wk);
+      var fill= st===2? '#146b5c' : (st===1? '#eaeef7':'#ffffff'), stroke= st===2? '#146b5c' : (st===1? '#23408f':'#c6c3ba');
+      o+='<rect x="'+x+'" y="30" width="168" height="80" rx="10" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"'+(st===0?' stroke-dasharray="6 5"':'')+'/><text x="'+(x+84)+'" y="66" font-size="16" text-anchor="middle" font-weight="700" fill="'+(st===2?'#fff':'#15171b')+'">'+nm+'</text><text x="'+(x+84)+'" y="90" font-size="13" text-anchor="middle" fill="'+(st===2?'#e6f1ee':'#4b5057')+'">'+(st===2?'real':(st===1?'stub':'not started'))+'</text>';
+      if(s<6) o+='<line x1="'+(x+170)+'" y1="70" x2="'+(x+182)+'" y2="70" stroke="#8b9096" stroke-width="2"/>'; });
+    var runs=true; for(var s2=0;s2<SKS.length;s2++) if(skState(strat,s2,wk)===0) runs=false;
+    for(var w2=1;w2<=6;w2++){ var ok=true; for(var s3=0;s3<SKS.length;s3++) if(skState(strat,s3,w2)===0) ok=false; o+='<rect x="'+(60+(w2-1)*200)+'" y="160" width="180" height="40" rx="8" fill="'+(ok?'#146b5c':'#f2f1ec')+'" opacity="'+(w2===wk?1:0.55)+'"/><text x="'+(150+(w2-1)*200)+'" y="186" font-size="14" text-anchor="middle" fill="'+(ok?'#fff':'#8b9096')+'" font-weight="700">week '+w2+(ok?' · demo runs':' · no demo')+'</text>'; }
+    p.querySelector('.sksvg').innerHTML=o;
+    p.querySelector('.skinfo').innerHTML= (runs? '<span style="color:var(--ok)">Week '+wk+': the whole chain runs end to end.</span>' : '<span style="color:var(--fail)">Week '+wk+': nothing runs end to end yet; integration problems are still hidden.</span>')+' Weeks with a working demo: <strong>'+demos+' of 6</strong>.';
+  }
+  deck.querySelectorAll('.skp').forEach(function(p){ skDraw(p); p.querySelector('.skw').addEventListener('input',function(){ skDraw(p); }); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.sv .cb button, .skb button'); if(!b) return; b.blur();
+    b.parentNode.querySelectorAll('button').forEach(function(q){q.classList.remove('sel');}); b.classList.add('sel');
+    var p=b.closest('.sv'); if(p) svDraw(p); else skDraw(b.closest('.skp'));
+  });
+
+  var tmr=null;
+  function tset(el,secs){ el.dataset.left=secs; var m=Math.floor(secs/60), q=secs%60;
+    el.querySelector('.tdisp').textContent=String(m).padStart(2,'0')+':'+String(q).padStart(2,'0');
+    el.classList.toggle('done',secs<=0); }
+  deck.querySelectorAll('.timer').forEach(function(el){ tset(el,+el.dataset.secs); });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.timer button'); if(!b) return;
+    var el=b.closest('.timer'), go=el.querySelector('button[data-a="go"]'); b.blur();
+    if(b.dataset.a==='reset'){ clearInterval(tmr); tmr=null; go.textContent='start'; tset(el,+el.dataset.secs); return; }
+    if(tmr){ clearInterval(tmr); tmr=null; go.textContent='start'; return; }
+    go.textContent='pause';
+    tmr=setInterval(function(){ var l=+el.dataset.left-1; tset(el,Math.max(l,0)); if(l<=0){ clearInterval(tmr); tmr=null; go.textContent='start'; } },1000);
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>
