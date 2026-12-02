@@ -292,7 +292,14 @@
       answers: snap.answers || {}, stats: snap.stats || {}, marked: snap.marked || {},
       order: snap.order || [], leaves: snap.leaves || 0, away: snap.away || 0,
       idx: 0, events: [], visitStart: null, awayStart: null, dirty: true,
+      photos: {}, pendingUploads: 0, picker: null,
     };
+    // Rebuild the photo lists from saved answers, with thumbnails kept in this browser.
+    const thumbs = P.store(KEY + ':thumbs') || {};
+    S.questions.filter(q => q.type === 'upload').forEach(q => {
+      const ids = Array.isArray(S.answers[q.n]) ? S.answers[q.n] : [];
+      S.photos[q.n] = ids.map(id => ({ id, status: 'done', thumb: thumbs[id] || '' }));
+    });
     if (snap.current != null) {
       const i = S.questions.findIndex(q => q.n === snap.current);
       if (i >= 0) S.idx = i;
@@ -387,6 +394,7 @@
 
   function isAnswered(q) {
     const a = S.answers[q.n];
+    if (Array.isArray(a)) return a.length > 0;
     return a != null && String(a).trim() !== '';
   }
 
@@ -406,6 +414,19 @@
     } else if (q.type === 'numeric') {
       body = '<div class="tp-ans"><input class="tp-input" id="x-in" inputmode="decimal" autocomplete="off" spellcheck="false" value="' + P.esc(ans || '') + '" placeholder="Your answer">' +
         '<div class="tp-hint">Enter a number. Decimals and fractions like 3/4 are fine.</div></div>';
+    } else if (q.type === 'upload') {
+      const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+      body = '<div class="tp-photos">' +
+        '<div class="tp-thumbs" id="x-thumbs"></div>' +
+        '<div class="tp-photo-btns">' +
+          (coarse ? '<button class="tp-btn" id="b-cam" type="button">Take photo</button>' : '') +
+          '<button class="tp-btn" id="b-pick" type="button">' + (coarse ? 'Choose from gallery' : 'Upload photos') + '</button>' +
+        '</div>' +
+        '<div class="tp-hint">Up to ' + P.plural(q.maxPhotos || 5, 'photo') + '. Lay the page flat in good light so the writing is clear. ' +
+          'Using the camera here is not counted as leaving the test.</div>' +
+        '<input type="file" id="x-cam" accept="image/*" capture="environment" hidden>' +
+        '<input type="file" id="x-pick" accept="image/*" multiple hidden>' +
+      '</div>';
     } else {
       body = '<div class="tp-ans"><textarea class="tp-input" id="x-in" spellcheck="true" placeholder="Your answer">' + P.esc(ans || '') + '</textarea></div>';
     }
@@ -425,6 +446,7 @@
       '</div>';
 
     $('x-q').querySelectorAll('input[name=opt]').forEach(r => r.addEventListener('change', () => setAnswer(q, r.value, true)));
+    if (q.type === 'upload') wirePhotos(q);
     const inp = $('x-in');
     if (inp) {
       inp.addEventListener('input', () => setAnswer(q, inp.value, false));
@@ -438,7 +460,16 @@
       if (S.marked[q.n]) delete S.marked[q.n]; else S.marked[q.n] = true;
       renderQuestion(); renderNav(); persist();
     };
-    $('b-clear').onclick = () => { setAnswer(q, '', true); renderQuestion(); };
+    $('b-clear').onclick = () => {
+      if (q.type === 'upload') {
+        modal('Remove all photos?', '<p>This removes every photo from this question.</p>', [
+          { label: 'Cancel', onClick: closeModal },
+          { label: 'Remove', primary: true, onClick: () => { closeModal(); S.photos[q.n] = []; syncPhotos(q); renderQuestion(); } },
+        ]);
+        return;
+      }
+      setAnswer(q, '', true); renderQuestion();
+    };
   }
 
   // `commit` is true for a finished choice (radio click, leaving a text box).
@@ -461,6 +492,152 @@
     persist();
   }
 
+  /* ───────────── photo answers ───────────── */
+
+  function wirePhotos(q) {
+    renderPhotos(q);
+    const open = input => {
+      const list = S.photos[q.n] || [];
+      if (list.length >= (q.maxPhotos || 5)) return flash('You can add up to ' + P.plural(q.maxPhotos || 5, 'photo') + ' here. Remove one first.');
+      S.picker = { at: Date.now(), q: q.n };
+      input.value = '';
+      input.click();
+    };
+    const done = input => {
+      // If the picker closed without the page losing focus, stop ignoring leaves.
+      setTimeout(() => { if (S.picker && !S.picker.hiddenAt) S.picker = null; }, 800);
+      if (input.files && input.files.length) addPhotos(q, Array.from(input.files));
+    };
+    ['x-cam', 'x-pick'].forEach(id => {
+      const input = $(id);
+      input.addEventListener('change', () => done(input));
+      input.addEventListener('cancel', () => done(input));
+    });
+    if ($('b-cam')) $('b-cam').onclick = () => open($('x-cam'));
+    $('b-pick').onclick = () => open($('x-pick'));
+  }
+
+  function renderPhotos(q) {
+    const box = $('x-thumbs');
+    if (!box || S.questions[S.idx].n !== q.n) return;
+    const list = S.photos[q.n] || [];
+    box.innerHTML = list.map((ph, i) => {
+      const img = ph.thumb ? '<img src="' + ph.thumb + '" alt="Photo ' + (i + 1) + '">' : '<span class="ph">Photo ' + (i + 1) + '</span>';
+      let state = '';
+      if (ph.status === 'uploading') state = '<span class="st">Uploading…</span>';
+      else if (ph.status === 'error') state = '<span class="st bad">Failed · <button type="button" data-retry="' + i + '">retry</button></span>';
+      else state = '<span class="st ok">Uploaded</span>';
+      return '<figure class="tp-thumb ' + ph.status + '">' + img +
+        '<button type="button" class="rm" data-rm="' + i + '" aria-label="Remove photo ' + (i + 1) + '"' + (ph.status === 'uploading' ? ' disabled' : '') + '>&times;</button>' +
+        '<figcaption>' + state + '</figcaption></figure>';
+    }).join('');
+    box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+      list.splice(Number(b.dataset.rm), 1);
+      syncPhotos(q);
+      renderQuestion();
+    });
+    box.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => sendPhoto(q, list[Number(b.dataset.retry)]));
+    const btnState = list.length >= (q.maxPhotos || 5);
+    ['b-cam', 'b-pick'].forEach(id => { if ($(id)) $(id).disabled = btnState; });
+  }
+
+  // Keep the answer (list of uploaded file IDs) and saved thumbnails in step with the photo list.
+  function syncPhotos(q) {
+    const list = S.photos[q.n] || [];
+    const ids = list.filter(p => p.status === 'done' && p.id).map(p => p.id);
+    const before = (S.answers[q.n] || []).length;
+    if (ids.length) S.answers[q.n] = ids; else delete S.answers[q.n];
+    if (before && ids.length !== before) S.stats[q.n].changes = (S.stats[q.n].changes || 0) + 1;
+    const thumbs = P.store(KEY + ':thumbs') || {};
+    list.forEach(p => { if (p.id && p.thumb) thumbs[p.id] = p.thumb; });
+    P.store(KEY + ':thumbs', thumbs);
+    renderNav();
+    persist();
+  }
+
+  async function addPhotos(q, files) {
+    const list = S.photos[q.n] = S.photos[q.n] || [];
+    for (const f of files) {
+      if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) { flash(f.name + ' is not an image.'); continue; }
+      if (list.length >= (q.maxPhotos || 5)) { flash('Only the first ' + P.plural(q.maxPhotos || 5, 'photo') + ' were added.'); break; }
+      const item = { status: 'uploading', thumb: '' };
+      list.push(item);
+      renderPhotos(q);
+      try {
+        const c = await shrink(f);
+        item.thumb = c.thumb;
+        item.data = c.data;
+      } catch (e) {
+        item.status = 'error';
+        renderPhotos(q);
+        flash("Couldn't read " + f.name + '. Try taking the photo again.');
+        continue;
+      }
+      sendPhoto(q, item);
+    }
+  }
+
+  async function sendPhoto(q, item) {
+    if (!item || !item.data) return;
+    item.status = 'uploading';
+    renderPhotos(q);
+    S.pendingUploads++;
+    try {
+      const d = await P.post({ action: 'upload', sid: S.sid, token: S.token, q: q.n, mime: 'image/jpeg', data: item.data });
+      item.id = d.id;
+      item.status = 'done';
+      delete item.data;
+    } catch (e) {
+      item.status = 'error';
+      if (e.user) flash(e.message);
+    } finally {
+      S.pendingUploads--;
+    }
+    if ((S.photos[q.n] || []).indexOf(item) >= 0) syncPhotos(q);
+    renderPhotos(q);
+  }
+
+  // Resize to at most 1600px and re-encode as JPEG, so uploads stay small on mobile data.
+  async function shrink(file) {
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) {
+      src = await new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+    const draw = (max, quality) => {
+      const k = Math.min(1, max / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(src, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', quality);
+    };
+    let data = draw(1600, 0.72);
+    if (data.length > 600000) data = draw(1280, 0.65);
+    if (data.length > 600000) data = draw(1000, 0.6);
+    return { data: data.split(',')[1], thumb: draw(240, 0.6) };
+  }
+
+  function flash(text) {
+    const el = $('x-away');
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.hidden = true, 5000);
+  }
+
+  async function waitForUploads(maxMs) {
+    const end = Date.now() + maxMs;
+    while (S.pendingUploads > 0 && Date.now() < end) await new Promise(r => setTimeout(r, 300));
+  }
+
   function renderNav() {
     const cur = S.questions[S.idx];
     $('x-nav').innerHTML = S.questions.map((q, i) => {
@@ -478,6 +655,7 @@
   /* leaving the window */
   function left() {
     if (!S || finished || S.awayStart != null) return;
+    if (S.picker) { if (!S.picker.hiddenAt) S.picker.hiddenAt = Date.now(); return; }
     commitTime();
     S.visitStart = null;
     S.awayStart = Date.now();
@@ -488,7 +666,14 @@
                events: S.events.splice(0).concat([{ t: now(), type: 'left window', q: S.questions[S.idx].n }]) });
   }
   function back() {
-    if (!S || finished || S.awayStart == null) return;
+    if (!S || finished) return;
+    if (S.picker) {
+      // Back from the camera or file picker: logged separately, not counted as leaving.
+      if (S.picker.hiddenAt) S.events.push({ t: now(), type: 'photo picker', q: S.picker.q, away: (Date.now() - S.picker.hiddenAt) / 1000 });
+      S.picker = null;
+      return;
+    }
+    if (S.awayStart == null) return;
     const secs = (Date.now() - S.awayStart) / 1000;
     S.away += secs;
     S.awayStart = null;
@@ -523,6 +708,9 @@
     let body = '<p>Once you submit, you cannot change your answers.</p>';
     if (unanswered) body += '<p><strong>' + P.plural(unanswered, 'question') + '</strong> not answered.</p>';
     if (marked) body += '<p><strong>' + P.plural(marked, 'question') + '</strong> marked for review.</p>';
+    const failed = Object.values(S.photos).reduce((n, l) => n + l.filter(p => p.status === 'error').length, 0);
+    if (S.pendingUploads) body += '<p><strong>' + P.plural(S.pendingUploads, 'photo') + '</strong> still uploading. Submitting will wait for them.</p>';
+    if (failed) body += '<p><strong>' + P.plural(failed, 'photo') + '</strong> failed to upload and will not be sent. Retry them first.</p>';
     modal('Submit the test?', body, [
       { label: 'Keep working', onClick: closeModal },
       { label: 'Submit', primary: true, onClick: () => { closeModal(); submit(false); } },
@@ -536,6 +724,10 @@
     commitTime();
     const events = S.events.splice(0);
     if (timeUp) events.push({ t: now(), type: 'time up' });
+    if (S.pendingUploads) {
+      modal(timeUp ? "Time's up" : 'Submitting…', '<p>Finishing your photo uploads…</p>', []);
+      await waitForUploads(150000);
+    }
     modal(timeUp ? "Time's up" : 'Submitting…', '<p>Sending your answers…</p>', []);
     const body = { action: 'submit', sid: S.sid, token: S.token, snapshot: snapshot(), events };
     for (let attempt = 1; ; attempt++) {
@@ -544,6 +736,7 @@
         finished = true;
         clearInterval(clockTimer); clearInterval(saveTimer);
         P.store(KEY, { submitted: true, title: S.title, score: d.score, max: d.max });
+        P.store(KEY + ':thumbs', null);
         closeModal();
         $('d-title').textContent = S.title;
         $('d-text').textContent = 'Your answers have been recorded. You can close this page.';
