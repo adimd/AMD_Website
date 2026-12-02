@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test | Adithya MD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-container">
+    <a href="/" class="brand">adithya md</a>
+    <nav class="nav-links">
+      <a href="/about/">About</a>
+      <a href="/projects/">Projects</a>
+      <a href="/culti7/">Culti7</a>
+      <a href="/blog/">Blog</a>
+      <a href="/courses/">Courses</a>
+      <a href="/papers/">Papers</a>
+      <a href="/tests/">Tests</a>
+    </nav>
+    <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+<div class="mobile-overlay" id="mobileMenu">
+  <a href="/">home</a>
+  <a href="/about/">About</a>
+  <a href="/projects/">Projects</a>
+  <a href="/culti7/">Culti7</a>
+  <a href="/blog/">Blog</a>
+  <a href="/courses/">Courses</a>
+  <a href="/papers/">Papers</a>
+  <a href="/tests/">Tests</a>
+</div>
+
+<!-- Loading / problems -->
+<main id="v-msg" class="tp-wrap tp-narrow">
+  <div id="msg" class="tp-note">Loading…</div>
+  <p style="margin-top:1rem"><a href="./" class="tp-hint">&larr; All tests</a></p>
+</main>
+
+<!-- Before the test -->
+<main id="v-intro" class="tp-wrap tp-narrow" hidden>
+  <p style="margin-bottom:1rem"><a href="./" class="tp-hint">&larr; All tests</a></p>
+  <div class="tp-card-plain">
+    <div id="i-banner"></div>
+    <span class="tp-kicker" id="i-course"></span>
+    <h1 class="tp-title" id="i-title"></h1>
+    <p id="i-intro"></p>
+    <div class="tp-facts" id="i-facts"></div>
+    <ul class="tp-rules">
+      <li>The timer starts when you press <strong>Start</strong> and keeps running even if you close the page.</li>
+      <li>Your answers are saved as you go. If your browser crashes, open this page again in the <strong>same browser</strong> to carry on.</li>
+      <li>Stay on this page. Each time you switch tabs or windows, it is recorded along with how long you were away.</li>
+      <li>You can take this test once.</li>
+    </ul>
+    <form class="tp-form" id="i-form" autocomplete="on" novalidate>
+      <label>Your name<input id="f-name" name="name" autocomplete="name" required maxlength="80"></label>
+      <label>Email<input id="f-email" name="email" type="email" autocomplete="email" required maxlength="120"></label>
+      <label id="f-code-wrap">Access code<input id="f-code" name="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="tp-error" id="f-err"></div>
+      <div><button class="tp-btn primary" id="f-go" type="submit">Start test</button></div>
+    </form>
+  </div>
+</main>
+
+<!-- The test itself -->
+<div id="v-exam" hidden>
+  <div class="tp-bar">
+    <div class="tp-bar-in">
+      <div class="tp-bar-left">
+        <div class="tp-bar-title" id="x-title"></div>
+        <div class="tp-bar-who" id="x-who"></div>
+      </div>
+      <span class="tp-save" id="x-save"></span>
+      <span class="tp-clock" id="x-clock" aria-live="off">--:--</span>
+    </div>
+  </div>
+  <div class="tp-exam-grid">
+    <section class="tp-q" id="x-q" aria-live="polite"></section>
+    <aside class="tp-side">
+      <div class="tp-panel">
+        <h3>Questions</h3>
+        <div class="tp-count" id="x-count"></div>
+        <div class="tp-nav" id="x-nav"></div>
+        <div class="tp-legend">
+          <span><i class="done"></i>answered</span>
+          <span><i></i>not answered</span>
+          <span><i class="flag"></i>marked for review</span>
+        </div>
+      </div>
+      <button class="tp-btn primary" id="x-submit">Submit test</button>
+    </aside>
+  </div>
+  <div class="tp-away" id="x-away" hidden></div>
+</div>
+
+<!-- After submitting -->
+<main id="v-done" class="tp-wrap tp-narrow" hidden>
+  <div class="tp-card-plain tp-done">
+    <span class="tp-kicker">Submitted</span>
+    <h1 class="tp-title" id="d-title"></h1>
+    <div id="d-score"></div>
+    <p id="d-text">Your answers have been recorded. You can close this page.</p>
+    <p style="margin-top:1.2rem"><a href="./" class="tp-hint">&larr; All tests</a></p>
+  </div>
+</main>
+
+<div class="tp-modal" id="modal" hidden>
+  <div class="tp-modal-box" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <h3 id="m-title"></h3>
+    <div id="m-body"></div>
+    <div class="tp-modal-actions" id="m-actions"></div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <p class="footer-tagline">Still figuring things out, one note at a time.</p>
+  <p class="footer-copy">&copy; <span id="year"></span> Adithya MD. A work-in-progress learning log.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="portal.js"></script>
+<script>
+(() => {
+  const P = Portal, $ = id => document.getElementById(id);
+  const testId = new URLSearchParams(location.search).get('id') || '';
+  const KEY = 'tp:' + testId;
+  const SAVE_EVERY_MS = 30000;
+
+  let info = null;        // test summary from the server
+  let S = null;           // the running session
+  let offset = 0;         // server clock minus this browser's clock
+  let clockTimer = null, saveTimer = null;
+  let submitting = false, finished = false;
+
+  const now = () => Date.now() + offset;
+
+  function show(view) {
+    ['v-msg', 'v-intro', 'v-exam', 'v-done'].forEach(v => $(v).hidden = v !== view);
+    document.body.classList.toggle('tp-exam', view === 'v-exam');
+    window.scrollTo(0, 0);
+  }
+  function message(text, isError) {
+    $('msg').textContent = text;
+    $('msg').className = 'tp-note' + (isError ? ' err' : '');
+    show('v-msg');
+  }
+
+  function modal(title, bodyHtml, buttons) {
+    $('m-title').textContent = title;
+    $('m-body').innerHTML = bodyHtml;
+    const box = $('m-actions');
+    box.innerHTML = '';
+    buttons.forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'tp-btn' + (b.primary ? ' primary' : '');
+      el.textContent = b.label;
+      el.onclick = b.onClick;
+      box.appendChild(el);
+    });
+    $('modal').hidden = false;
+    const first = box.querySelector('.primary') || box.querySelector('button');
+    if (first) first.focus();
+  }
+  const closeModal = () => { $('modal').hidden = true; };
+
+  /* ───────────── intro ───────────── */
+
+  async function init() {
+    if (!testId) return message('No test chosen. Pick one from the list of tests.');
+    if (!P.configured()) return message('The test portal is not connected yet. (Paste the Apps Script URL into tests/config.js.)', true);
+
+    const saved = P.store(KEY);
+    if (saved && saved.submitted) {
+      $('d-title').textContent = saved.title || '';
+      $('d-text').textContent = 'You have already submitted this test from this browser.';
+      showScore(saved.score, saved.max);
+      return show('v-done');
+    }
+
+    try {
+      const d = await P.get({ action: 'info', id: testId });
+      offset = d.now - Date.now();
+      info = d.test;
+    } catch (e) {
+      return message(e.message, true);
+    }
+    document.title = info.title + ' | Adithya MD';
+    renderIntro(saved);
+  }
+
+  function renderIntro(saved) {
+    $('i-course').textContent = info.course;
+    $('i-title').textContent = info.title;
+    $('i-intro').textContent = info.intro;
+    $('i-intro').hidden = !info.intro;
+    const facts = [];
+    if (info.duration) facts.push(P.minutes(info.duration));
+    facts.push(P.plural(info.questions, 'question'));
+    if (info.marks) facts.push(P.plural(info.marks, 'mark'));
+    if (info.closesAt) facts.push('closes ' + P.when(info.closesAt));
+    $('i-facts').innerHTML = facts.map(f => '<span>' + P.esc(f) + '</span>').join('');
+    $('f-code-wrap').hidden = !info.needsCode;
+
+    const banner = $('i-banner');
+    const form = $('i-form');
+    form.hidden = false;
+    banner.innerHTML = '';
+    if (info.state === 'draft') {
+      banner.innerHTML = '<div class="tp-banner warn">Preview: this test is a draft, so it is hidden from the list. Attempts made now are still recorded.</div>';
+    } else if (info.state === 'upcoming') {
+      banner.innerHTML = '<div class="tp-banner warn" id="i-wait"></div>';
+      form.hidden = true;
+      const tickOpen = () => {
+        const left = info.opensAt - now();
+        if (left <= 0) { location.reload(); return; }
+        $('i-wait').textContent = 'Opens ' + P.when(info.opensAt) + ' · in ' + countdown(left);
+        setTimeout(tickOpen, 1000);
+      };
+      tickOpen();
+    } else if (info.state === 'closed') {
+      banner.innerHTML = '<div class="tp-banner warn">This test is closed.</div>';
+      form.hidden = true;
+    }
+
+    if (saved && saved.sid) {
+      $('f-name').value = saved.name || '';
+      $('f-email').value = saved.email || '';
+      $('f-go').textContent = 'Resume test';
+      if (info.state !== 'closed') {
+        banner.insertAdjacentHTML('beforeend', '<div class="tp-banner ok">You started this test in this browser. Enter the access code again to carry on where you left off.</div>');
+      } else {
+        // Closed while a session was open: still try to send what was saved.
+        banner.insertAdjacentHTML('beforeend', '<div class="tp-banner ok">You have unsent answers from this browser. Enter your access code to send them.</div>');
+        form.hidden = false;
+      }
+    } else {
+      const last = P.store('tp:me') || {};
+      if (last.name) $('f-name').value = last.name;
+      if (last.email) $('f-email').value = last.email;
+    }
+    show('v-intro');
+  }
+
+  $('i-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const name = $('f-name').value.trim();
+    const email = $('f-email').value.trim();
+    const code = $('f-code').value.trim();
+    const err = $('f-err');
+    if (!name) { err.textContent = 'Enter your name.'; return $('f-name').focus(); }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Enter a valid email address.'; return $('f-email').focus(); }
+    if (info.needsCode && !code) { err.textContent = 'Enter the access code.'; return $('f-code').focus(); }
+    err.textContent = '';
+    $('f-go').disabled = true;
+    const prevLabel = $('f-go').textContent;
+    $('f-go').textContent = 'Starting…';
+
+    const saved = P.store(KEY);
+    const sameStudent = saved && saved.sid && saved.email && saved.email.toLowerCase() === email.toLowerCase();
+    try {
+      const d = await P.post({
+        action: 'start', id: testId, name, email, code,
+        token: sameStudent ? saved.token : undefined, ua: navigator.userAgent,
+      });
+      P.store('tp:me', { name, email });
+      begin(d, sameStudent ? saved.snapshot : null);
+    } catch (e) {
+      err.textContent = e.message;
+      $('f-go').disabled = false;
+      $('f-go').textContent = prevLabel;
+    }
+  });
+
+  /* ───────────── running the test ───────────── */
+
+  function begin(d, localSnap) {
+    offset = d.now - Date.now();
+    const server = d.snapshot || null;
+    let snap = server;
+    if (localSnap && (!server || (localSnap.savedAt || 0) >= (server.savedAt || 0))) snap = localSnap;
+    snap = snap || {};
+    S = {
+      sid: d.sid, token: d.token, name: d.name, email: d.email, title: d.title,
+      deadline: d.deadline, questions: d.questions,
+      answers: snap.answers || {}, stats: snap.stats || {}, marked: snap.marked || {},
+      order: snap.order || [], leaves: snap.leaves || 0, away: snap.away || 0,
+      idx: 0, events: [], visitStart: null, awayStart: null, dirty: true,
+    };
+    if (snap.current != null) {
+      const i = S.questions.findIndex(q => q.n === snap.current);
+      if (i >= 0) S.idx = i;
+    }
+    S.questions.forEach(q => { if (!S.stats[q.n]) S.stats[q.n] = { time: 0, visits: 0, changes: 0 }; });
+
+    $('x-title').textContent = d.title;
+    $('x-who').textContent = d.name + ' · ' + d.email;
+    show('v-exam');
+    persist();
+    goTo(S.idx, true);
+    tickClock();
+    clockTimer = setInterval(tickClock, 500);
+    saveTimer = setInterval(() => saveToServer(false), SAVE_EVERY_MS);
+    saveToServer(false);
+  }
+
+  function snapshot() {
+    commitTime();
+    return {
+      answers: S.answers, stats: S.stats, marked: S.marked, order: S.order,
+      leaves: S.leaves, away: Math.round(S.away), current: S.questions[S.idx].n, savedAt: Date.now(),
+    };
+  }
+
+  function persist() {
+    if (!S || finished) return;
+    P.store(KEY, { sid: S.sid, token: S.token, name: S.name, email: S.email, title: S.title, snapshot: snapshot() });
+    S.dirty = true;
+  }
+
+  function setSave(text, bad) {
+    $('x-save').textContent = text;
+    $('x-save').className = 'tp-save' + (bad ? ' bad' : '');
+  }
+
+  async function saveToServer(force) {
+    if (!S || finished || submitting) return;
+    if (!force && !S.dirty && !S.events.length) return;
+    const events = S.events.splice(0);
+    S.dirty = false;
+    try {
+      const d = await P.post({ action: 'save', sid: S.sid, token: S.token, snapshot: snapshot(), events });
+      offset = d.now - Date.now();
+      setSave('Saved ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }));
+    } catch (e) {
+      S.events = events.concat(S.events);
+      S.dirty = true;
+      setSave(e.network ? 'Offline · answers kept on this device' : 'Not saved', true);
+    }
+  }
+
+  function countdown(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    const pad = n => String(n).padStart(2, '0');
+    return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(sec);
+  }
+
+  function tickClock() {
+    const left = S.deadline - now();
+    const el = $('x-clock');
+    el.textContent = countdown(left);
+    el.className = 'tp-clock' + (left <= 60000 ? ' critical' : left <= 300000 ? ' low' : '');
+    if (left <= 0 && !submitting && !finished) {
+      clearInterval(clockTimer);
+      submit(true);
+    }
+  }
+
+  /* time on each question */
+  function commitTime() {
+    if (!S || S.visitStart == null) return;
+    const q = S.questions[S.idx];
+    S.stats[q.n].time = (S.stats[q.n].time || 0) + (Date.now() - S.visitStart) / 1000;
+    S.visitStart = S.awayStart == null ? Date.now() : null;
+  }
+
+  function goTo(i, initial) {
+    if (!initial) commitTime();
+    S.idx = Math.max(0, Math.min(S.questions.length - 1, i));
+    const q = S.questions[S.idx];
+    if (S.order[S.order.length - 1] !== q.n) {
+      S.order.push(q.n);
+      S.stats[q.n].visits = (S.stats[q.n].visits || 0) + 1;
+    }
+    S.visitStart = S.awayStart == null ? Date.now() : null;
+    renderQuestion();
+    renderNav();
+    persist();
+  }
+
+  function isAnswered(q) {
+    const a = S.answers[q.n];
+    return a != null && String(a).trim() !== '';
+  }
+
+  function renderQuestion() {
+    const q = S.questions[S.idx];
+    const total = S.questions.length;
+    const ans = S.answers[q.n];
+    let body = '';
+    if (q.type === 'mcq') {
+      body = '<div class="tp-opts" role="radiogroup">' + q.options.map((o, i) => {
+        const sel = ans === o.key;
+        return '<label class="tp-opt' + (sel ? ' sel' : '') + '">' +
+          '<input type="radio" name="opt" value="' + P.esc(o.key) + '"' + (sel ? ' checked' : '') + '>' +
+          '<span class="lt">' + String.fromCharCode(97 + i) + '</span>' +
+          '<span class="tx">' + P.rich(o.text) + '</span></label>';
+      }).join('') + '</div>';
+    } else if (q.type === 'numeric') {
+      body = '<div class="tp-ans"><input class="tp-input" id="x-in" inputmode="decimal" autocomplete="off" spellcheck="false" value="' + P.esc(ans || '') + '" placeholder="Your answer">' +
+        '<div class="tp-hint">Enter a number. Decimals and fractions like 3/4 are fine.</div></div>';
+    } else {
+      body = '<div class="tp-ans"><textarea class="tp-input" id="x-in" spellcheck="true" placeholder="Your answer">' + P.esc(ans || '') + '</textarea></div>';
+    }
+    const flagged = !!S.marked[q.n];
+    $('x-q').innerHTML =
+      '<div class="tp-q-head"><span>Question ' + (S.idx + 1) + ' of ' + total + '</span><span>' + P.plural(Number(q.marks) || 0, 'mark') + '</span></div>' +
+      '<div class="tp-q-text">' + P.rich(q.text) + '</div>' +
+      (q.image ? '<img class="tp-q-img" src="' + P.esc(q.image) + '" alt="Figure for question ' + (S.idx + 1) + '">' : '') +
+      body +
+      '<div class="tp-q-actions">' +
+        '<button class="tp-btn" id="b-prev"' + (S.idx === 0 ? ' disabled' : '') + '>&larr; Previous</button>' +
+        '<button class="tp-btn' + (flagged ? ' on' : '') + '" id="b-flag" aria-pressed="' + flagged + '">' + (flagged ? 'Marked for review' : 'Mark for review') + '</button>' +
+        '<button class="tp-btn" id="b-clear"' + (isAnswered(q) ? '' : ' disabled') + '>Clear answer</button>' +
+        '<span class="spacer"></span>' +
+        (S.idx < total - 1 ? '<button class="tp-btn primary" id="b-next">Next &rarr;</button>'
+                           : '<button class="tp-btn primary" id="b-review">Review &amp; submit</button>') +
+      '</div>';
+
+    $('x-q').querySelectorAll('input[name=opt]').forEach(r => r.addEventListener('change', () => setAnswer(q, r.value, true)));
+    const inp = $('x-in');
+    if (inp) {
+      inp.addEventListener('input', () => setAnswer(q, inp.value, false));
+      inp.addEventListener('change', () => setAnswer(q, inp.value, true));
+      inp.addEventListener('paste', () => S.events.push({ t: now(), type: 'paste', q: q.n }));
+    }
+    $('b-prev').onclick = () => goTo(S.idx - 1);
+    if ($('b-next')) $('b-next').onclick = () => goTo(S.idx + 1);
+    if ($('b-review')) $('b-review').onclick = () => confirmSubmit();
+    $('b-flag').onclick = () => {
+      if (S.marked[q.n]) delete S.marked[q.n]; else S.marked[q.n] = true;
+      renderQuestion(); renderNav(); persist();
+    };
+    $('b-clear').onclick = () => { setAnswer(q, '', true); renderQuestion(); };
+  }
+
+  // `commit` is true for a finished choice (radio click, leaving a text box).
+  function setAnswer(q, value, commit) {
+    const st = S.stats[q.n];
+    const before = S.committed && S.committed[q.n] != null ? S.committed[q.n] : (S.answers[q.n] || '');
+    S.answers[q.n] = value;
+    if (value === '' || value == null) delete S.answers[q.n];
+    if (commit) {
+      S.committed = S.committed || {};
+      const now_ = String(value || '').trim();
+      if (String(before).trim() !== '' && now_ !== String(before).trim()) st.changes = (st.changes || 0) + 1;
+      S.committed[q.n] = now_;
+      if (q.type === 'mcq') renderQuestion();
+    } else {
+      S.committed = S.committed || {};
+      if (!(q.n in S.committed)) S.committed[q.n] = before;
+    }
+    renderNav();
+    persist();
+  }
+
+  function renderNav() {
+    const cur = S.questions[S.idx];
+    $('x-nav').innerHTML = S.questions.map((q, i) => {
+      const cls = [];
+      if (isAnswered(q)) cls.push('done'); else if ((S.stats[q.n].visits || 0) > 0) cls.push('seen');
+      if (S.marked[q.n]) cls.push('flag');
+      if (q === cur) cls.push('cur');
+      return '<button class="' + cls.join(' ') + '" data-i="' + i + '" aria-label="Question ' + (i + 1) + '">' + (i + 1) + '</button>';
+    }).join('');
+    $('x-nav').querySelectorAll('button').forEach(b => b.onclick = () => goTo(Number(b.dataset.i)));
+    const done = S.questions.filter(isAnswered).length;
+    $('x-count').textContent = done + ' of ' + S.questions.length + ' answered';
+  }
+
+  /* leaving the window */
+  function left() {
+    if (!S || finished || S.awayStart != null) return;
+    commitTime();
+    S.visitStart = null;
+    S.awayStart = Date.now();
+    S.leaves++;
+    persist();
+    // Get the latest answers out in case the student never comes back.
+    P.beacon({ action: 'save', sid: S.sid, token: S.token, snapshot: snapshot(),
+               events: S.events.splice(0).concat([{ t: now(), type: 'left window', q: S.questions[S.idx].n }]) });
+  }
+  function back() {
+    if (!S || finished || S.awayStart == null) return;
+    const secs = (Date.now() - S.awayStart) / 1000;
+    S.away += secs;
+    S.awayStart = null;
+    S.visitStart = Date.now();
+    S.events.push({ t: now(), type: 'returned', q: S.questions[S.idx].n, away: secs });
+    persist();
+    const el = $('x-away');
+    el.textContent = 'You left the test window (' + P.plural(S.leaves, 'time') + ', ' + Math.round(secs) + 's this time). This is recorded.';
+    el.hidden = false;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.hidden = true, 7000);
+    saveToServer(true);
+  }
+  document.addEventListener('visibilitychange', () => document.hidden ? left() : back());
+  window.addEventListener('blur', left);
+  window.addEventListener('focus', back);
+  window.addEventListener('pagehide', () => {
+    if (!S || finished) return;
+    persist();
+    P.beacon({ action: 'save', sid: S.sid, token: S.token, snapshot: snapshot(), events: S.events.splice(0) });
+  });
+  window.addEventListener('beforeunload', e => {
+    if (S && !finished) { e.preventDefault(); e.returnValue = ''; }
+  });
+  window.addEventListener('online', () => saveToServer(true));
+
+  /* submitting */
+  function confirmSubmit() {
+    commitTime();
+    const unanswered = S.questions.filter(q => !isAnswered(q)).length;
+    const marked = S.questions.filter(q => S.marked[q.n]).length;
+    let body = '<p>Once you submit, you cannot change your answers.</p>';
+    if (unanswered) body += '<p><strong>' + P.plural(unanswered, 'question') + '</strong> not answered.</p>';
+    if (marked) body += '<p><strong>' + P.plural(marked, 'question') + '</strong> marked for review.</p>';
+    modal('Submit the test?', body, [
+      { label: 'Keep working', onClick: closeModal },
+      { label: 'Submit', primary: true, onClick: () => { closeModal(); submit(false); } },
+    ]);
+  }
+  $('x-submit').onclick = confirmSubmit;
+
+  async function submit(timeUp) {
+    if (submitting || finished) return;
+    submitting = true;
+    commitTime();
+    const events = S.events.splice(0);
+    if (timeUp) events.push({ t: now(), type: 'time up' });
+    modal(timeUp ? "Time's up" : 'Submitting…', '<p>Sending your answers…</p>', []);
+    const body = { action: 'submit', sid: S.sid, token: S.token, snapshot: snapshot(), events };
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const d = await P.post(body);
+        finished = true;
+        clearInterval(clockTimer); clearInterval(saveTimer);
+        P.store(KEY, { submitted: true, title: S.title, score: d.score, max: d.max });
+        closeModal();
+        $('d-title').textContent = S.title;
+        $('d-text').textContent = 'Your answers have been recorded. You can close this page.';
+        showScore(d.score, d.max);
+        show('v-done');
+        return;
+      } catch (e) {
+        if (e.user) {
+          submitting = false;
+          modal("Couldn't submit", '<p>' + P.esc(e.message) + '</p>', [{ label: 'OK', primary: true, onClick: closeModal }]);
+          return;
+        }
+        const wait = Math.min(30, 3 * attempt);
+        modal("Couldn't reach the server", '<p>Your answers are safe on this device. Don\'t close this page.</p><p>Trying again in ' + wait + ' seconds… (attempt ' + attempt + ')</p>', []);
+        await new Promise(r => setTimeout(r, wait * 1000));
+      }
+    }
+  }
+
+  function showScore(score, max) {
+    $('d-score').innerHTML = score == null ? '' :
+      '<div class="tp-score">' + P.esc(score) + ' <small>/ ' + P.esc(max) + '</small></div>' +
+      '<p class="tp-hint" style="margin-bottom:1rem">Questions that need hand-grading are not counted yet.</p>';
+  }
+
+  // Keyboard: ← → move between questions when not typing.
+  document.addEventListener('keydown', e => {
+    if (!S || finished || !$('modal').hidden) return;
+    if (/^(INPUT|TEXTAREA|BUTTON)$/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight' && S.idx < S.questions.length - 1) goTo(S.idx + 1);
+    if (e.key === 'ArrowLeft' && S.idx > 0) goTo(S.idx - 1);
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

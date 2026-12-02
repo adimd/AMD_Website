@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tests | Adithya MD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-container">
+    <a href="/" class="brand">adithya md</a>
+    <nav class="nav-links">
+      <a href="/about/">About</a>
+      <a href="/projects/">Projects</a>
+      <a href="/culti7/">Culti7</a>
+      <a href="/blog/">Blog</a>
+      <a href="/courses/">Courses</a>
+      <a href="/papers/">Papers</a>
+      <a href="/tests/">Tests</a>
+    </nav>
+    <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+<div class="mobile-overlay" id="mobileMenu">
+  <a href="/">home</a>
+  <a href="/about/">About</a>
+  <a href="/projects/">Projects</a>
+  <a href="/culti7/">Culti7</a>
+  <a href="/blog/">Blog</a>
+  <a href="/courses/">Courses</a>
+  <a href="/papers/">Papers</a>
+  <a href="/tests/">Tests</a>
+</div>
+
+<div class="page-hero">
+  <div>
+    <h1>Tests</h1>
+    <p class="subtitle">Quizzes and tests for the courses I teach. You'll need the access code from class to start one.</p>
+  </div>
+  <div class="hero-device">
+    <svg viewBox="0 0 150 120" role="img" aria-label="A clipboard with a checklist">
+      <rect x="38" y="14" width="74" height="98" rx="6" fill="#7a5c38"/>
+      <rect x="44" y="22" width="62" height="84" rx="3" fill="#fffdf8"/>
+      <rect x="60" y="8" width="30" height="14" rx="4" fill="#57503f"/>
+      <g stroke-width="3" stroke-linecap="round" fill="none">
+        <path d="M52 40 l4 4 l7 -8" stroke="#0a7d52"/>
+        <path d="M52 60 l4 4 l7 -8" stroke="#0a7d52"/>
+        <rect x="52" y="76" width="10" height="10" rx="2" stroke="#d8cdb8" stroke-width="2"/>
+        <line x1="70" y1="40" x2="96" y2="40" stroke="#d8cdb8"/>
+        <line x1="70" y1="60" x2="92" y2="60" stroke="#d8cdb8"/>
+        <line x1="70" y1="81" x2="94" y2="81" stroke="#d8cdb8"/>
+      </g>
+      <path d="M110 70 l14 -30 l6 3 l-14 30 z" fill="#b5541c"/>
+      <path d="M110 70 l6 3 l-6 6 z" fill="#241f18"/>
+    </svg>
+  </div>
+</div>
+
+<main class="tp-wrap">
+  <div id="filters" class="tp-filters" hidden></div>
+  <div id="status" class="tp-note">Loading tests…</div>
+  <section id="g-open" class="tp-group" hidden><h2>Open now</h2><div class="proj-list"></div></section>
+  <section id="g-upcoming" class="tp-group" hidden><h2>Upcoming</h2><div class="proj-list"></div></section>
+  <section id="g-closed" class="tp-group" hidden><h2>Past</h2><div class="proj-list"></div></section>
+</main>
+
+<footer class="site-footer">
+  <p class="footer-tagline">Still figuring things out, one note at a time.</p>
+  <p class="footer-copy">&copy; <span id="year"></span> Adithya MD. A work-in-progress learning log.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="portal.js"></script>
+<script>
+(() => {
+  const P = Portal, $ = id => document.getElementById(id);
+  let tests = [], course = 'all', clockOffset = 0;
+
+  function card(t) {
+    const facts = [];
+    if (t.duration) facts.push(P.minutes(t.duration));
+    facts.push(P.plural(t.questions, 'question'));
+    if (t.marks) facts.push(P.plural(t.marks, 'mark'));
+    let status, go;
+    if (t.state === 'open') {
+      status = t.closesAt ? 'Open · closes ' + P.when(t.closesAt) : 'Open now';
+      go = 'Start';
+    } else if (t.state === 'upcoming') {
+      status = 'Opens ' + P.when(t.opensAt);
+      go = 'Details';
+    } else {
+      status = t.closesAt ? 'Closed ' + P.when(t.closesAt) : 'Closed';
+      go = '';
+    }
+    const tag = t.state === 'closed' ? 'div' : 'a';
+    const href = t.state === 'closed' ? '' : ' href="test.html?id=' + encodeURIComponent(t.id) + '"';
+    return '<' + tag + ' class="proj-card tp-card ' + (t.state === 'closed' ? 'past' : t.state) + '"' + href + '>' +
+      '<div>' +
+        (t.course ? '<span class="proj-board">' + P.esc(t.course) + '</span>' : '') +
+        '<p class="proj-status">' + P.esc(status) + '</p>' +
+        '<h2>' + P.esc(t.title) + '</h2>' +
+        (t.intro ? '<p class="summary">' + P.esc(t.intro) + '</p>' : '') +
+        '<div class="proj-tags">' + facts.map(f => '<span>' + P.esc(f) + '</span>').join('') + '</div>' +
+      '</div>' +
+      (go ? '<span class="tp-go">' + go + ' &rarr;</span>' : '') +
+    '</' + tag + '>';
+  }
+
+  function render() {
+    const shown = tests.filter(t => course === 'all' || t.course === course);
+    const groups = { open: [], upcoming: [], closed: [] };
+    shown.forEach(t => (groups[t.state] || groups.closed).push(t));
+    groups.open.sort((a, b) => (a.closesAt || 9e15) - (b.closesAt || 9e15));
+    groups.upcoming.sort((a, b) => a.opensAt - b.opensAt);
+    groups.closed.sort((a, b) => (b.closesAt || 0) - (a.closesAt || 0));
+    Object.keys(groups).forEach(k => {
+      const sec = $('g-' + k);
+      sec.hidden = !groups[k].length;
+      sec.querySelector('.proj-list').innerHTML = groups[k].map(card).join('');
+    });
+    $('status').hidden = shown.length > 0;
+    if (!shown.length) $('status').textContent = 'No tests yet. Check back after class.';
+  }
+
+  function renderFilters() {
+    const courses = [...new Set(tests.map(t => t.course).filter(Boolean))].sort();
+    const box = $('filters');
+    box.hidden = courses.length < 2;
+    if (box.hidden) return;
+    box.innerHTML = ['all'].concat(courses).map(c =>
+      '<button class="tp-chip' + (c === course ? ' on' : '') + '" data-c="' + P.esc(c) + '">' +
+      (c === 'all' ? 'All courses' : P.esc(c)) + '</button>').join('');
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { course = b.dataset.c; renderFilters(); render(); });
+  }
+
+  // Move tests between groups as their open/close times pass, without reloading.
+  function tick() {
+    const now = Date.now() + clockOffset;
+    let changed = false;
+    tests.forEach(t => {
+      let s = t.state;
+      if (s === 'upcoming' && t.opensAt && now >= t.opensAt) s = 'open';
+      if (s === 'open' && t.closesAt && now >= t.closesAt) s = 'closed';
+      if (s !== t.state) { t.state = s; changed = true; }
+    });
+    if (changed) render();
+  }
+
+  async function load() {
+    if (!P.configured()) {
+      $('status').textContent = 'The test portal is not connected yet. (Paste the Apps Script URL into tests/config.js.)';
+      return;
+    }
+    try {
+      const d = await P.get({ action: 'list' });
+      clockOffset = d.now - Date.now();
+      tests = d.tests;
+      renderFilters();
+      render();
+      setInterval(tick, 15000);
+    } catch (e) {
+      $('status').className = 'tp-note err';
+      $('status').textContent = e.message;
+    }
+  }
+  load();
+})();
+</script>
+</body>
+</html>
