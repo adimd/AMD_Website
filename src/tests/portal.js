@@ -37,8 +37,17 @@ const Portal = (() => {
   const esc = s => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-  // Question text: plain text, plus `code`, **bold**, _italic_, and line breaks.
+  // Question text: plain text, plus ```code blocks```, `code`, **bold**, _italic_, and line breaks.
   function rich(s) {
+    const parts = String(s == null ? '' : s).split('```');
+    return parts.map((p, i) => {
+      if (i % 2) return '<pre class="tp-pre"><code>' + esc(p.replace(/^[a-z]*\r?\n/i, '').replace(/\s+$/, '')) + '</code></pre>';
+      if (i > 0) p = p.replace(/^\r?\n/, '');
+      if (i < parts.length - 1) p = p.replace(/\r?\n$/, '');
+      return inline(p);
+    }).join('');
+  }
+  function inline(s) {
     return esc(s)
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
